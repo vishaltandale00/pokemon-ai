@@ -21,9 +21,19 @@ import type { PokemonSummary } from '../memory/pokemon-data';
 import { buildNPCDialoguePrompt, buildDialogueSystemPrompt } from './context-builder';
 import type { DialogueContext } from './context-builder';
 import { getRecentEvents, loadJournal } from './game-journal';
+import type { DialogueTraceRecord } from '../eval/types';
+import { hashText } from '../eval/hash';
+import { getActiveRunId, recordDialogueTrace } from '../eval/trace-store';
 
 /** Max bytes to scan for a 0xFF terminator to consider the buffer "populated". */
 const MAX_VALID_TEXT_LENGTH = 500;
+const DIALOGUE_PROMPT_VERSION = 'npc-dialogue-v1';
+const DIALOGUE_SYSTEM_PROMPT_VERSION = 'npc-dialogue-system-v1';
+const DIALOGUE_GENERATE_OPTIONS = {
+  maxTokens: 128,
+  temperature: 0.8,
+  timeout: 120000,
+} as const;
 
 /** Check whether the raw byte buffer contains a properly terminated Gen3 string. */
 function hasValidGen3Text(bytes: Uint8Array): boolean {
@@ -70,6 +80,16 @@ function isLikelyReadableDialogue(text: string): boolean {
 function classifyDecodedDialogue(text: string): 'readable' | 'too_short' | 'garbled' {
   if (text.length < 3) return 'too_short';
   return isLikelyReadableDialogue(text) ? 'readable' : 'garbled';
+}
+
+function createTraceEventId(): string {
+  return `evt-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+}
+
+function getProviderModel(provider: LLMProvider): string {
+  const typed = provider as LLMProvider & { model?: string };
+  if (typed.model) return `${provider.name}:${typed.model}`;
+  return provider.name;
 }
 
 export interface DialoguePipelineConfig {
@@ -121,6 +141,13 @@ export class DialoguePipeline {
     this.processing = true;
 
     try {
+      const runId = getActiveRunId();
+      const episodeId = `${runId}-episode`;
+      const eventId = createTraceEventId();
+      let retryCount = 0;
+      let usedFallbackSource = false;
+      let llmLatencyMs = 0;
+
       // 1. Yield first so we exit the synchronous mGBA frame callback,
       //    then pause — calling pauseGame() inside videoFrameEndedCallback deadlocks.
       await new Promise(r => setTimeout(r, 0));
@@ -135,6 +162,7 @@ export class DialoguePipeline {
       let sawGarbledBuffer = false;
 
       for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+        retryCount = attempt + 1;
         // Wait for the script engine to populate the buffer
         if (attempt === 0) {
           // First attempt: small delay for in-flight frame to finish
@@ -178,6 +206,7 @@ export class DialoguePipeline {
       if (originalText.trim().length < 3) {
         if (sawGarbledBuffer) {
           originalText = 'The NPC says a short line to the player.';
+          usedFallbackSource = true;
           console.log('[DialoguePipeline] Using fallback source line for LLM prompt');
         } else {
           console.log('[DialoguePipeline] No valid text after polling, resuming:', JSON.stringify(originalText));
@@ -208,16 +237,53 @@ export class DialoguePipeline {
 
       let generated: string;
       try {
+        const startedAt = Date.now();
         generated = await this.config.provider.generate(prompt, {
           systemPrompt,
-          maxTokens: 128,
-          temperature: 0.8,
-          timeout: 120_000, // Qwen3 4B thinking mode needs 30-90s
+          maxTokens: DIALOGUE_GENERATE_OPTIONS.maxTokens,
+          temperature: DIALOGUE_GENERATE_OPTIONS.temperature,
+          timeout: DIALOGUE_GENERATE_OPTIONS.timeout, // Qwen3 4B thinking mode needs 30-90s
         });
+        llmLatencyMs = Date.now() - startedAt;
         console.log('[DialoguePipeline] LLM response:', JSON.stringify(generated));
       } catch (llmErr) {
         // LLM failed — fall back to original text
         console.warn('[DialoguePipeline] LLM failed, keeping original text:', llmErr);
+        this.recordTrace({
+          runId,
+          episodeId,
+          eventId,
+          timestampMs: Date.now(),
+          context: {
+            playerName: gameState.playerName,
+            badges: gameState.badges,
+            mapGroup: gameState.mapGroup,
+            mapNumber: gameState.mapNumber,
+            party: gameState.party.map((member) => ({
+              speciesName: member.speciesName,
+              level: member.level,
+              nickname: member.nickname || undefined,
+            })),
+          },
+          sourceText: originalText,
+          generatedText: originalText,
+          promptVersion: DIALOGUE_PROMPT_VERSION,
+          promptHash: hashText(prompt),
+          systemPromptVersion: DIALOGUE_SYSTEM_PROMPT_VERSION,
+          systemPromptHash: hashText(systemPrompt),
+          model: getProviderModel(this.config.provider),
+          params: {
+            temperature: DIALOGUE_GENERATE_OPTIONS.temperature,
+            maxTokens: DIALOGUE_GENERATE_OPTIONS.maxTokens,
+            timeoutMs: DIALOGUE_GENERATE_OPTIONS.timeout,
+          },
+          pipeline: {
+            retryCount,
+            usedGarbledFallback: usedFallbackSource,
+            llmError: true,
+            latencyMs: llmLatencyMs,
+          },
+        });
         this.config.resumeEmulator();
         this.processing = false;
         return;
@@ -240,6 +306,42 @@ export class DialoguePipeline {
       this.config.reader.writeBytes(EWRAM_STRING_VAR4, encoded);
       console.log('[DialoguePipeline] Wrote AI text to memory:', JSON.stringify(finalText));
 
+      this.recordTrace({
+        runId,
+        episodeId,
+        eventId,
+        timestampMs: Date.now(),
+        context: {
+          playerName: gameState.playerName,
+          badges: gameState.badges,
+          mapGroup: gameState.mapGroup,
+          mapNumber: gameState.mapNumber,
+          party: gameState.party.map((member) => ({
+            speciesName: member.speciesName,
+            level: member.level,
+            nickname: member.nickname || undefined,
+          })),
+        },
+        sourceText: originalText,
+        generatedText: finalText,
+        promptVersion: DIALOGUE_PROMPT_VERSION,
+        promptHash: hashText(prompt),
+        systemPromptVersion: DIALOGUE_SYSTEM_PROMPT_VERSION,
+        systemPromptHash: hashText(systemPrompt),
+        model: getProviderModel(this.config.provider),
+        params: {
+          temperature: DIALOGUE_GENERATE_OPTIONS.temperature,
+          maxTokens: DIALOGUE_GENERATE_OPTIONS.maxTokens,
+          timeoutMs: DIALOGUE_GENERATE_OPTIONS.timeout,
+        },
+        pipeline: {
+          retryCount,
+          usedGarbledFallback: usedFallbackSource,
+          llmError: false,
+          latencyMs: llmLatencyMs,
+        },
+      });
+
       // 6. Resume emulator
       this.config.resumeEmulator();
 
@@ -254,6 +356,14 @@ export class DialoguePipeline {
       this.config.onError?.(error as Error);
     } finally {
       this.processing = false;
+    }
+  }
+
+  private recordTrace(record: DialogueTraceRecord): void {
+    try {
+      recordDialogueTrace(record);
+    } catch {
+      // Trace capture should never break gameplay.
     }
   }
 }
