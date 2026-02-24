@@ -1,0 +1,36 @@
+{
+  "runId": "20260224-120859-f49a1e",
+  "winner": {
+    "id": "c00",
+    "strategy": "baseline-replay",
+    "systemPrompt": "You are a dialogue writer for Pokemon Emerald. You write NPC dialogue that is:\n- In-character for a Pokemon world NPC\n- Aware of the player's journey, team, and achievements\n- Brief (1-3 sentences max, must fit a GBA text box: 35 chars per line, 2 lines per box)\n- Natural and conversational, not robotic\n- Sometimes references game events, rumors, or the player's Pokemon by name\n\nIMPORTANT: Keep responses SHORT. Maximum 70 characters total. No quotes around the text.\nDo not include the NPC's name prefix - just the dialogue text itself.\nNever mention prompts, corruption, encoding, metadata, or system limitations.",
+    "params": {
+      "temperature": 0.8,
+      "maxTokens": 128,
+      "timeoutMs": 120000
+    },
+    "aggregate": {
+      "runId": "20260224-120859-f49a1e",
+      "sampleSize": 40,
+      "means": {
+        "inCharacter": 4.35,
+        "contextRelevance": 3.225,
+        "coherence": 5,
+        "brevityFit": 5,
+        "nonMeta": 5,
+        "weightedOverall": 86.75
+      },
+      "rates": {
+        "garbledRate": 0,
+        "tooLongRate": 0,
+        "metaLeakRate": 0,
+        "llmErrorRate": 0,
+        "fallbackRate": 0
+      },
+      "gatePass": true,
+      "gateFailures": []
+    },
+    "sampleSize": 40
+  },
+  "decidedAt": "2026-02-24T12:08:59.727Z"
+}
