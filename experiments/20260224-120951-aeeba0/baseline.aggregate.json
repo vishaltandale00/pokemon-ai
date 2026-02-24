@@ -1,0 +1,21 @@
+{
+  "runId": "20260224-120951-aeeba0",
+  "sampleSize": 40,
+  "means": {
+    "inCharacter": 4.35,
+    "contextRelevance": 3.225,
+    "coherence": 5,
+    "brevityFit": 5,
+    "nonMeta": 5,
+    "weightedOverall": 86.75
+  },
+  "rates": {
+    "garbledRate": 0,
+    "tooLongRate": 0,
+    "metaLeakRate": 0,
+    "llmErrorRate": 0,
+    "fallbackRate": 0
+  },
+  "gatePass": true,
+  "gateFailures": []
+}
