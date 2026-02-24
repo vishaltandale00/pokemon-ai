@@ -74,6 +74,9 @@ Focus on clean, natural, in-character speech.
 Always output one short NPC line only.
 
 Focus on clean, natural, in-character speech.
+Always output one short NPC line only.
+
+Focus on clean, natural, in-character speech.
 Always output one short NPC line only.`;
 }
 
