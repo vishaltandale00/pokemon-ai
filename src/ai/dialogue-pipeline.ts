@@ -30,8 +30,8 @@ const MAX_VALID_TEXT_LENGTH = 500;
 const DIALOGUE_PROMPT_VERSION = 'npc-dialogue-v1';
 const DIALOGUE_SYSTEM_PROMPT_VERSION = 'npc-dialogue-system-v1';
 const DIALOGUE_GENERATE_OPTIONS = {
-  maxTokens: 96,
-  temperature: 0.65,
+  maxTokens: 128,
+  temperature: 0.8,
   timeout: 120000,
 } as const;
 
