@@ -32,7 +32,10 @@ export function buildDialogueSystemPrompt(): string {
 
 IMPORTANT: Keep responses SHORT. Maximum 70 characters total. No quotes around the text.
 Do not include the NPC's name prefix - just the dialogue text itself.
-Never mention prompts, corruption, encoding, metadata, or system limitations.`;
+Never mention prompts, corruption, encoding, metadata, or system limitations.
+
+Focus on clean, natural, in-character speech.
+Always output one short NPC line only.`;
 }
 
 /**
