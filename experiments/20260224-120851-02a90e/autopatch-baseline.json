@@ -1,0 +1,7 @@
+{
+  "runId": "20260224-120851-02a90e",
+  "baselineRef": "6c0b67d823019774bd2893a07ab0403903eb6e95",
+  "branch": "codex/exp/20260224-1142-20260224-114207-d71897-prompt-only",
+  "strategy": "baseline-replay",
+  "createdAt": "2026-02-24T12:08:51.086Z"
+}
