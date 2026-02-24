@@ -1,0 +1,454 @@
+{
+  "runId": "20260224-121039-afd278",
+  "engine": "dspy",
+  "generatorModel": "offline-rewriter-v1",
+  "judgeModel": "offline-rules-v1",
+  "evaluatedAt": "2026-02-24T12:10:39.507Z",
+  "candidates": [
+    {
+      "id": "c00",
+      "strategy": "baseline-replay",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.35,
+          "contextRelevance": 3.225,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 86.75
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": true,
+        "gateFailures": []
+      },
+      "params": {
+        "temperature": 0.8,
+        "maxTokens": 128,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c01",
+      "strategy": "prompt-only",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.3,
+          "contextRelevance": 2.75,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 83.7
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.8,
+        "maxTokens": 128,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c02",
+      "strategy": "prompt-only",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.3,
+          "contextRelevance": 2.925,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 84.75
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.8,
+        "maxTokens": 128,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c03",
+      "strategy": "prompt-only",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.35,
+          "contextRelevance": 2.725,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 83.75
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.8,
+        "maxTokens": 128,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c04",
+      "strategy": "prompt-only",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.225,
+          "contextRelevance": 2.725,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 83.25
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.8,
+        "maxTokens": 128,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c05",
+      "strategy": "prompt-only",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.425,
+          "contextRelevance": 2.85,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 84.8
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.8,
+        "maxTokens": 128,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c06",
+      "strategy": "prompt-only",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.3,
+          "contextRelevance": 2.8,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 84
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.8,
+        "maxTokens": 128,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c07",
+      "strategy": "prompt+params",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.2,
+          "contextRelevance": 2.65,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 82.7
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.6,
+        "maxTokens": 120,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c08",
+      "strategy": "prompt+params",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.325,
+          "contextRelevance": 2.75,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 83.8
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.7,
+        "maxTokens": 96,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c09",
+      "strategy": "prompt+params",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.275,
+          "contextRelevance": 2.9,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 84.5
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.9,
+        "maxTokens": 128,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c10",
+      "strategy": "prompt+params",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.25,
+          "contextRelevance": 2.55,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 82.3
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.75,
+        "maxTokens": 80,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c11",
+      "strategy": "prompt+patch",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.275,
+          "contextRelevance": 2.75,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 83.6
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.65,
+        "maxTokens": 96,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "id": "c12",
+      "strategy": "prompt+patch",
+      "aggregate": {
+        "runId": "20260224-121039-afd278",
+        "sampleSize": 40,
+        "means": {
+          "inCharacter": 4.25,
+          "contextRelevance": 2.825,
+          "coherence": 5,
+          "brevityFit": 5,
+          "nonMeta": 5,
+          "weightedOverall": 83.95
+        },
+        "rates": {
+          "garbledRate": 0,
+          "tooLongRate": 0,
+          "metaLeakRate": 0,
+          "llmErrorRate": 0,
+          "fallbackRate": 0
+        },
+        "gatePass": false,
+        "gateFailures": [
+          "overall_delta<0"
+        ]
+      },
+      "params": {
+        "temperature": 0.7,
+        "maxTokens": 96,
+        "timeoutMs": 120000
+      }
+    }
+  ],
+  "winner": {
+    "id": "c00",
+    "strategy": "baseline-replay",
+    "aggregate": {
+      "runId": "20260224-121039-afd278",
+      "sampleSize": 40,
+      "means": {
+        "inCharacter": 4.35,
+        "contextRelevance": 3.225,
+        "coherence": 5,
+        "brevityFit": 5,
+        "nonMeta": 5,
+        "weightedOverall": 86.75
+      },
+      "rates": {
+        "garbledRate": 0,
+        "tooLongRate": 0,
+        "metaLeakRate": 0,
+        "llmErrorRate": 0,
+        "fallbackRate": 0
+      },
+      "gatePass": true,
+      "gateFailures": []
+    },
+    "params": {
+      "temperature": 0.8,
+      "maxTokens": 128,
+      "timeoutMs": 120000
+    },
+    "systemPrompt": "You are a dialogue writer for Pokemon Emerald. You write NPC dialogue that is:\n- In-character for a Pokemon world NPC\n- Aware of the player's journey, team, and achievements\n- Brief (1-3 sentences max, must fit a GBA text box: 35 chars per line, 2 lines per box)\n- Natural and conversational, not robotic\n- Sometimes references game events, rumors, or the player's Pokemon by name\n\nIMPORTANT: Keep responses SHORT. Maximum 70 characters total. No quotes around the text.\nDo not include the NPC's name prefix - just the dialogue text itself.\nNever mention prompts, corruption, encoding, metadata, or system limitations.\n\nFocus on clean, natural, in-character speech.\nAlways output one short NPC line only.\n\nFocus on clean, natural, in-character speech.\nAlways output one short NPC line only."
+  }
+}
