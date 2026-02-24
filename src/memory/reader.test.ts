@@ -266,6 +266,54 @@ describe('MemoryReader', () => {
       // EWRAM and IWRAM should have their own offsets
       expect(info.ewramOffset).not.toBe(info.romOffset);
     });
+
+    it('calibrates even when map/name state is not initialized yet', () => {
+      const freshReader = new MemoryReader();
+      const heapSize = 4 * 1024 * 1024; // 4MB
+      const bigHeap = new Uint8Array(heapSize);
+
+      // ROM signature placement.
+      const romHeapBase = 0x10000;
+      const romTitleIdx = romHeapBase + 0xA0;
+      const sig = [0x50, 0x4F, 0x4B, 0x45, 0x4D, 0x4F, 0x4E, 0x20, 0x45, 0x4D, 0x45, 0x52];
+      for (let i = 0; i < sig.length; i++) {
+        bigHeap[romTitleIdx + i] = sig[i];
+      }
+
+      const ewramHeapBase = 0x200000;
+      const iwramHeapBase = 0x300000;
+      const ewramOffset = ewramHeapBase - 0x02000000;
+      const iwramOffset = iwramHeapBase - 0x03000000;
+      seedValidCalibrationState(bigHeap, ewramOffset, iwramOffset);
+
+      // Simulate early boot/title screen state: map/name unresolved.
+      const sb2Ptr = 0x02001000;
+      const sb1Ptr = 0x02002000;
+      const sb2Idx = sb2Ptr + ewramOffset;
+      const sb1Idx = sb1Ptr + ewramOffset;
+      bigHeap[sb2Idx + 0] = 0x00;
+      bigHeap[sb2Idx + 1] = 0x00;
+      bigHeap[sb2Idx + 2] = 0x00;
+      bigHeap[sb2Idx + 3] = 0x00; // name check should be soft
+      bigHeap[sb1Idx + SB1_LOCATION_MAP_NUM] = 0;
+      bigHeap[sb1Idx + SB1_LOCATION_MAP_GROUP] = 0;
+      writeU16LE(bigHeap, sb1Idx + SB1_PLAYER_X, 4096);
+      writeU16LE(bigHeap, sb1Idx + SB1_PLAYER_Y, 4096);
+
+      freshReader.attach({
+        HEAPU8: bigHeap,
+        HEAPU16: new Uint16Array(bigHeap.buffer),
+        HEAPU32: new Uint32Array(bigHeap.buffer),
+      });
+
+      const success = freshReader.calibrate();
+      expect(success).toBe(true);
+      expect(freshReader.isCalibrated()).toBe(true);
+
+      const info = freshReader.getCalibrationInfo();
+      expect(info.ewramOffset).toBe(ewramOffset);
+      expect(info.iwramOffset).toBe(iwramOffset);
+    });
   });
 
   describe('region dispatch', () => {

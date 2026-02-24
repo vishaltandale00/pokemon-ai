@@ -1,0 +1,51 @@
+{
+  "runId": "20260224-121028-0d700a",
+  "generatedAt": "2026-02-24T12:10:28.800Z",
+  "baseline": {
+    "runId": "20260224-121028-0d700a",
+    "sampleSize": 40,
+    "means": {
+      "inCharacter": 4.35,
+      "contextRelevance": 3.225,
+      "coherence": 5,
+      "brevityFit": 5,
+      "nonMeta": 5,
+      "weightedOverall": 86.75
+    },
+    "rates": {
+      "garbledRate": 0,
+      "tooLongRate": 0,
+      "metaLeakRate": 0,
+      "llmErrorRate": 0,
+      "fallbackRate": 0
+    },
+    "gatePass": true,
+    "gateFailures": []
+  },
+  "candidate": {
+    "runId": "20260224-121028-0d700a",
+    "sampleSize": 40,
+    "means": {
+      "inCharacter": 4.35,
+      "contextRelevance": 3.225,
+      "coherence": 5,
+      "brevityFit": 5,
+      "nonMeta": 5,
+      "weightedOverall": 86.75
+    },
+    "rates": {
+      "garbledRate": 0,
+      "tooLongRate": 0,
+      "metaLeakRate": 0,
+      "llmErrorRate": 0,
+      "fallbackRate": 0
+    },
+    "gatePass": true,
+    "gateFailures": []
+  },
+  "winnerId": "c00",
+  "winnerStrategy": "baseline-replay",
+  "deltaOverall": 0,
+  "gatePass": true,
+  "gateFailures": []
+}

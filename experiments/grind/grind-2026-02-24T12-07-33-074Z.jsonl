@@ -1,0 +1,2 @@
+{"timestamp":"2026-02-24T12:07:33.074Z","type":"start","sessionId":"grind-2026-02-24T12-07-33-074Z","dataset":"recorded-v2","hours":4,"maxCycles":null,"pauseMs":2000,"keepGoing":true,"offline":true,"reuseBranch":true,"cwd":"/Users/vishaltandale/ProjectsDev/pokemon-ai","log":"/Users/vishaltandale/ProjectsDev/pokemon-ai/experiments/grind/grind-2026-02-24T12-07-33-074Z.jsonl"}
+{"timestamp":"2026-02-24T12:07:33.183Z","type":"cycle_success","cycle":1,"runId":"20260224-120733-177281","durationSec":0.11}

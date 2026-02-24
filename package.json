@@ -9,7 +9,14 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval:capture": "node scripts/eval-capture.mjs",
+    "eval:score": "node scripts/eval-score.mjs",
+    "eval:tune": "node scripts/eval-tune.mjs",
+    "eval:autopatch": "node scripts/eval-autopatch.mjs",
+    "eval:report": "node scripts/eval-report.mjs",
+    "eval:full": "node scripts/eval-full.mjs",
+    "eval:grind": "node scripts/eval-grind.mjs"
   },
   "dependencies": {
     "@fontsource/press-start-2p": "^5.2.7",

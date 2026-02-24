@@ -1,0 +1,21 @@
+{
+  "runId": "20260224-140215-db124b",
+  "sampleSize": 20,
+  "means": {
+    "inCharacter": 4.7,
+    "contextRelevance": 4.8,
+    "coherence": 5,
+    "brevityFit": 4.05,
+    "nonMeta": 5,
+    "weightedOverall": 95.7
+  },
+  "rates": {
+    "garbledRate": 0,
+    "tooLongRate": 0,
+    "metaLeakRate": 0,
+    "llmErrorRate": 0,
+    "fallbackRate": 0
+  },
+  "gatePass": true,
+  "gateFailures": []
+}

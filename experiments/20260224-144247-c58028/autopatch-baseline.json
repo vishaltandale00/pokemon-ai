@@ -1,0 +1,7 @@
+{
+  "runId": "20260224-144247-c58028",
+  "baselineRef": "b4007a3fb15e4a85cbfdc1e573b0f85877fc869b",
+  "branch": "codex/exp/20260224-1142-20260224-114207-d71897-prompt-only",
+  "strategy": "prompt+patch",
+  "createdAt": "2026-02-24T14:42:47.280Z"
+}

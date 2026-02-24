@@ -119,8 +119,8 @@ describe('DialoguePipeline', () => {
     const [prompt, options] = (config.provider.generate as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(typeof prompt).toBe('string');
     expect(options).toMatchObject({
-      maxTokens: 128,
-      temperature: 0.8,
+      maxTokens: 96,
+      temperature: 0.65,
       timeout: 120_000,
     });
 

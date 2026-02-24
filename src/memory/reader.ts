@@ -393,25 +393,9 @@ export class MemoryReader {
       return { ok: false, score: 0, reason: 'saveblock target memory out of bounds' };
     }
 
-    if (!this.hasLikelyPlayerName(heap, sb2Idx)) {
-      return { ok: false, score: 0, reason: 'player name decode check failed' };
-    }
-
     const partyCount = heap[sb1Idx + SB1_PARTY_COUNT];
     if (partyCount > 6) {
       return { ok: false, score: 0, reason: `invalid party count (${partyCount})` };
-    }
-
-    const mapGroup = heap[sb1Idx + SB1_LOCATION_MAP_GROUP];
-    const mapNumber = heap[sb1Idx + SB1_LOCATION_MAP_NUM];
-    if (mapGroup === 0 && mapNumber === 0) {
-      return { ok: false, score: 0, reason: 'map location unresolved (0/0)' };
-    }
-
-    const playerX = this.readU16At(heap, sb1Idx + SB1_PLAYER_X);
-    const playerY = this.readU16At(heap, sb1Idx + SB1_PLAYER_Y);
-    if (playerX > 2000 || playerY > 2000) {
-      return { ok: false, score: 0, reason: `implausible player coordinates (${playerX}, ${playerY})` };
     }
 
     const fieldMessageModeIdx = EWRAM_FIELD_MESSAGE_BOX_MODE + ewramOffset;
@@ -442,7 +426,25 @@ export class MemoryReader {
     }
 
     // Score optional signals to pick the best candidate when multiple pass.
+    // We intentionally keep live-state checks soft here because calibration
+    // may run before the game reaches a stable overworld state.
     let score = 6; // mandatory checks passed
+
+    if (this.hasLikelyPlayerName(heap, sb2Idx)) {
+      score += 1;
+    }
+
+    const mapGroup = heap[sb1Idx + SB1_LOCATION_MAP_GROUP];
+    const mapNumber = heap[sb1Idx + SB1_LOCATION_MAP_NUM];
+    if (!(mapGroup === 0 && mapNumber === 0)) {
+      score += 1;
+    }
+
+    const playerX = this.readU16At(heap, sb1Idx + SB1_PLAYER_X);
+    const playerY = this.readU16At(heap, sb1Idx + SB1_PLAYER_Y);
+    if (playerX <= 2000 && playerY <= 2000) {
+      score += 1;
+    }
 
     // Badge bitfield has at most 8 bits set.
     const badges = this.readU16At(heap, sb2Idx + 0x28);
@@ -451,6 +453,7 @@ export class MemoryReader {
     }
 
     // gStringVar4 usually contains a 0xFF terminator nearby.
+    // Weight this higher to avoid selecting zero-filled false-positive EWRAM windows.
     const stringVar4Idx = 0x02034E28 + ewramOffset;
     if (this.inBounds(heap, stringVar4Idx, 256)) {
       let hasTerminator = false;
@@ -460,7 +463,7 @@ export class MemoryReader {
           break;
         }
       }
-      if (hasTerminator) score += 1;
+      if (hasTerminator) score += 2;
     }
 
     return { ok: true, score, reason: 'ok' };

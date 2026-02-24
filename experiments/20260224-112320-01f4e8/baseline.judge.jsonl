@@ -1,0 +1,2 @@
+{"runId":"20260224-112320-01f4e8","episodeId":"recorded-v1","eventId":"evt-1","subscores":{"inCharacter":5,"contextRelevance":5,"coherence":5,"brevityFit":5,"nonMeta":5},"penalties":{"garbled":false,"tooLong":false,"metaLeak":false,"empty":false},"weightedOverall":100,"failureTags":[]}
+{"runId":"20260224-112320-01f4e8","episodeId":"recorded-v1","eventId":"evt-2","subscores":{"inCharacter":4,"contextRelevance":5,"coherence":5,"brevityFit":5,"nonMeta":5},"penalties":{"garbled":false,"tooLong":false,"metaLeak":false,"empty":false},"weightedOverall":96,"failureTags":[]}
