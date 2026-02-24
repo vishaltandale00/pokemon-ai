@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pokemon-ai</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // Unregister any stale service workers that break cross-origin isolation
+      // (SharedArrayBuffer requires COOP/COEP headers on every response)
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+          regs.forEach(function(r) { r.unregister(); });
+          if (regs.length > 0) {
+            console.warn('[Pokemon AI] Removed stale service worker(s) — reloading for COOP/COEP');
+            location.reload();
+          }
+        });
+      }
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

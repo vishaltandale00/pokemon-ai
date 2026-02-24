@@ -1,0 +1,496 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import '@fontsource/press-start-2p';
+import { RomLoader } from './ui/RomLoader';
+import { DebugPanel } from './ui/DebugPanel';
+import type { GameState } from './ui/DebugPanel';
+import { BattleOverlay } from './ui/BattleOverlay';
+import { initEmulator, loadRom } from './emulator/mgba-init';
+import type { EmulatorModule } from './emulator/mgba-init';
+import {
+  pauseEmulator,
+  resumeEmulator,
+  pressButton,
+  releaseButton,
+  registerFrameCallback,
+} from './emulator/emulator-controls';
+import { MemoryReader } from './memory/reader';
+import { readGameState } from './memory/game-state';
+import { ClaudeProvider } from './ai/llm-provider';
+import { AIEngine } from './engine/ai-engine';
+import type { AIEngineState } from './engine/ai-engine';
+import { ApiKeyInput, getStoredApiKey } from './ui/ApiKeyInput';
+
+// GBA native resolution × 3
+const CANVAS_WIDTH = 720;
+const CANVAS_HEIGHT = 480;
+
+// Map keyboard keys to GBA button names (mGBA convention)
+const KEY_MAP: Record<string, string> = {
+  ArrowUp: 'UP',
+  ArrowDown: 'DOWN',
+  ArrowLeft: 'LEFT',
+  ArrowRight: 'RIGHT',
+  w: 'UP',
+  a: 'LEFT',
+  s: 'DOWN',
+  d: 'RIGHT',
+  z: 'A',
+  j: 'A',
+  x: 'B',
+  k: 'B',
+  Enter: 'START',
+  Shift: 'SELECT',
+};
+
+function isStartupStateCoherent(state: import('./memory/game-state').GameState): boolean {
+  if (!state.playerName || state.playerName.trim().length === 0) return false;
+  if (state.mapGroup === 0 && state.mapNumber === 0) return false;
+  if (state.partyCount > 6) return false;
+  return true;
+}
+
+function App() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const emulatorRef = useRef<EmulatorModule | null>(null);
+  const aiEngineRef = useRef<AIEngine | null>(null);
+
+  const [emulator, setEmulator] = useState<EmulatorModule | null>(null);
+  const [romLoaded, setRomLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [debugVisible, setDebugVisible] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState(true);
+  const [llmAvailable, setLlmAvailable] = useState<boolean | null>(null);
+
+  // API key state — check env/storage on mount
+  const [apiKey, setApiKey] = useState<string | null>(() => getStoredApiKey());
+
+  // State driven by AIEngine
+  const [gameState, setGameState] = useState<GameState | null>(null);
+  const [llmStatus, setLlmStatus] = useState<'idle' | 'generating' | 'error'>('idle');
+  const [lastPrompt, setLastPrompt] = useState<string>('');
+  const [lastResponse, setLastResponse] = useState<string>('');
+  const [battleMessage, setBattleMessage] = useState<string | null>(null);
+  const [battleTrainer, setBattleTrainer] = useState<string>('');
+
+  // Debug status bar state
+  const frameCountRef = useRef(0);
+  const [debugInfo, setDebugInfo] = useState({
+    calibrated: false,
+    frames: 0,
+    lastEvent: 'none',
+    status: 'idle' as 'idle' | 'generating' | 'error',
+    apiConnected: false,
+  });
+
+  // ── Initialize emulator ───────────────────────────────────────────────
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || emulatorRef.current) return;
+
+    initEmulator(canvas)
+      .then((module) => {
+        emulatorRef.current = module;
+        setEmulator(module);
+        console.log('[Pokemon AI] Emulator initialized');
+      })
+      .catch((err) => {
+        const message = err instanceof Error ? err.message : String(err);
+        setError(`Failed to initialize emulator: ${message}`);
+        console.error('[Pokemon AI] Init error:', err);
+      });
+  }, []);
+
+  // ── Handle ROM loading & AI engine bootstrap ──────────────────────────
+  const handleRomSelected = useCallback(
+    async (file: File) => {
+      const mod = emulatorRef.current;
+      if (!mod) return;
+
+      try {
+        setError(null);
+        const success = await loadRom(mod, file);
+        if (!success) {
+          setError('Failed to load ROM. Make sure it is a valid Pokemon Emerald (US) ROM.');
+          return;
+        }
+
+        setRomLoaded(true);
+        console.log('[Pokemon AI] ROM loaded:', file.name);
+
+        // ── Memory reader ──────────────────────────────────────────
+        const reader = new MemoryReader();
+        // mGBA extends EmscriptenModule which has HEAP* properties at runtime
+        // but the published types don't expose them, so we cast through unknown.
+        const emsMod = mod as unknown as import('./memory/reader').EmulatorMemory;
+        reader.attach(emsMod);
+
+        // Calibrate — may need a few frames for the ROM to settle
+        let calibrated = false;
+        for (let attempt = 0; attempt < 5; attempt++) {
+          calibrated = reader.calibrate();
+          if (calibrated) break;
+          // Wait a short moment between attempts
+          await new Promise((r) => setTimeout(r, 200));
+        }
+
+        if (!calibrated) {
+          setError('Memory calibration failed. Is this a US Pokemon Emerald ROM?');
+          setGameState({
+            playerName: '???',
+            badges: 0,
+            mapGroup: 0,
+            mapNumber: 0,
+            party: [],
+            isInBattle: false,
+            dialogueActive: false,
+          });
+          return;
+        }
+
+        console.log('[Pokemon AI] Memory reader calibrated');
+        console.log('[Pokemon AI] Memory offsets:', reader.getCalibrationInfo());
+        setDebugInfo((prev) => ({ ...prev, calibrated: true }));
+
+        // Sanity-check that calibration resolves to coherent live game state
+        // before booting AI systems.
+        let coherentStateFound = false;
+        for (let attempt = 0; attempt < 10; attempt++) {
+          try {
+            const startupState = readGameState(reader);
+            if (isStartupStateCoherent(startupState)) {
+              coherentStateFound = true;
+              break;
+            }
+          } catch {
+            // ignore and retry
+          }
+          await new Promise((r) => setTimeout(r, 200));
+        }
+
+        if (!coherentStateFound) {
+          setError(
+            'Memory mapping check failed: game state is incoherent (empty name/map 0/0). ' +
+            'Reload ROM and ensure Emerald US v1.0 save is in overworld.',
+          );
+          return;
+        }
+
+        // ── LLM provider ───────────────────────────────────────────
+        const currentKey = apiKey ?? getStoredApiKey();
+        console.log('[Pokemon AI] Key source:', apiKey ? 'state' : 'storage', 'key starts with:', currentKey?.slice(0, 10) ?? 'NULL');
+        if (!currentKey) {
+          setError('No API key configured. Please enter your Anthropic API key.');
+          return;
+        }
+        const provider = new ClaudeProvider({ apiKey: currentKey });
+        const available = await provider.isAvailable();
+        setLlmAvailable(available);
+        setDebugInfo((prev) => ({ ...prev, apiConnected: available }));
+        if (!available) {
+          setError('API key validation failed. Check your Anthropic API key.');
+          console.warn('[Pokemon AI] Claude API not reachable or key invalid');
+          return;
+        }
+
+        // ── AI Engine ──────────────────────────────────────────────
+        const engine = new AIEngine({
+          provider,
+          reader,
+          pauseEmulator: () => pauseEmulator(mod),
+          resumeEmulator: () => resumeEmulator(mod),
+        });
+
+        aiEngineRef.current = engine;
+
+        // Subscribe to state changes
+        engine.onStateChange((state: AIEngineState) => {
+          if (state.gameState) {
+            setGameState({
+              playerName: state.gameState.playerName,
+              badges: state.gameState.badges,
+              mapGroup: state.gameState.mapGroup,
+              mapNumber: state.gameState.mapNumber,
+              party: state.gameState.party,
+              isInBattle: state.gameState.isInBattle,
+              dialogueActive: state.gameState.dialogueActive,
+            });
+          }
+          setLlmStatus(state.llmStatus);
+          setLastPrompt(state.lastPrompt);
+          setLastResponse(state.lastResponse);
+          setBattleMessage(state.battleOverlayMessage);
+          setBattleTrainer(state.battleOverlayTrainer);
+          setAiEnabled(state.isEnabled);
+
+          // Feed the debug status bar
+          setDebugInfo((prev) => ({
+            ...prev,
+            status: state.llmStatus,
+            lastEvent: state.gameState?.dialogueActive ? 'dialogue' : prev.lastEvent === 'dialogue' ? 'dialogue-end' : prev.lastEvent,
+          }));
+        });
+
+        // Register the per-frame callback
+        registerFrameCallback(mod, () => {
+          engine.onFrame();
+          frameCountRef.current += 1;
+          // Update frame count in debug bar every 60 frames (~1 sec at 60fps)
+          if (frameCountRef.current % 60 === 0) {
+            setDebugInfo((prev) => ({ ...prev, frames: frameCountRef.current }));
+          }
+        });
+
+        // Set initial placeholder game state
+        setGameState({
+          playerName: '...',
+          badges: 0,
+          mapGroup: 0,
+          mapNumber: 0,
+          party: [],
+          isInBattle: false,
+          dialogueActive: false,
+        });
+
+        console.log('[Pokemon AI] AI engine started');
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error('[Pokemon AI] ROM load error:', err);
+        setError(`Error loading ROM: ${message}`);
+      }
+    },
+    [apiKey],
+  );
+
+  // ── Keyboard input ────────────────────────────────────────────────────
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      // Debug panel toggle
+      if (e.key === 'F12' || (e.ctrlKey && e.key === 'd')) {
+        e.preventDefault();
+        setDebugVisible((v) => !v);
+        return;
+      }
+
+      // AI toggle
+      if (e.key === 'F1') {
+        e.preventDefault();
+        const engine = aiEngineRef.current;
+        if (engine) {
+          const next = !engine.state.isEnabled;
+          engine.setEnabled(next);
+          setAiEnabled(next);
+        }
+        return;
+      }
+
+      // Forward GBA buttons
+      const mod = emulatorRef.current;
+      if (!mod || !romLoaded) return;
+      const btn = KEY_MAP[e.key];
+      if (btn) {
+        e.preventDefault();
+        pressButton(mod, btn);
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      const mod = emulatorRef.current;
+      if (!mod || !romLoaded) return;
+      const btn = KEY_MAP[e.key];
+      if (btn) {
+        e.preventDefault();
+        releaseButton(mod, btn);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [romLoaded]);
+
+  // ── Cleanup AI engine on unmount ──────────────────────────────────────
+  useEffect(() => {
+    return () => {
+      aiEngineRef.current?.destroy();
+    };
+  }, []);
+
+  // ── Render ────────────────────────────────────────────────────────────
+  return (
+    <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center">
+      {/* Title */}
+      <h1
+        className="text-2xl text-white mb-6"
+        style={{ fontFamily: '"Press Start 2P", monospace' }}
+      >
+        Pokemon AI
+      </h1>
+
+      {/* Error display */}
+      {error && (
+        <div className="mb-4 px-4 py-2 bg-red-900/50 border border-red-500 rounded text-red-300 text-sm max-w-lg text-center">
+          {error}
+        </div>
+      )}
+
+      {/* Game Canvas + overlays */}
+      <div className="relative">
+        <canvas
+          ref={canvasRef}
+          width={240}
+          height={160}
+          className={`border-4 border-gray-700 rounded-lg bg-black 
+                     ${romLoaded ? `w-[${CANVAS_WIDTH}px] h-[${CANVAS_HEIGHT}px]` : 'w-[480px] h-[320px]'}
+                     image-rendering-pixelated`}
+          style={{
+            imageRendering: 'pixelated',
+            width: romLoaded ? CANVAS_WIDTH : 480,
+            height: romLoaded ? CANVAS_HEIGHT : 320,
+          }}
+        />
+
+        {/* API key input → ROM Loader overlay */}
+        {!romLoaded && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/80 rounded-lg">
+            {!apiKey ? (
+              <ApiKeyInput onKeySubmit={(key) => setApiKey(key)} />
+            ) : (
+              <RomLoader onRomSelected={handleRomSelected} disabled={!emulator} />
+            )}
+          </div>
+        )}
+
+        {/* Battle overlay (rendered inside canvas container for correct positioning) */}
+        {romLoaded && (
+          <BattleOverlay message={battleMessage} trainerName={battleTrainer} />
+        )}
+      </div>
+
+      {/* Status bar */}
+      <div className="mt-4 flex items-center gap-4">
+        <span
+          className="text-xs text-gray-500"
+          style={{ fontFamily: '"Press Start 2P", monospace' }}
+        >
+          {!emulator
+            ? 'Initializing emulator...'
+            : !romLoaded
+              ? 'Waiting for ROM...'
+              : 'Running'}
+        </span>
+
+        {/* AI status indicator */}
+        {romLoaded && (
+          <span
+            className="flex items-center gap-2 text-xs"
+            style={{ fontFamily: '"Press Start 2P", monospace' }}
+          >
+            <span
+              className={`inline-block w-2 h-2 rounded-full ${
+                aiEnabled
+                  ? llmStatus === 'generating'
+                    ? 'bg-blue-400 animate-pulse'
+                    : llmStatus === 'error'
+                      ? 'bg-red-400'
+                      : 'bg-green-400'
+                  : 'bg-gray-600'
+              }`}
+            />
+            <span className={aiEnabled ? 'text-green-400' : 'text-gray-600'}>
+              AI {aiEnabled ? 'ON' : 'OFF'}
+            </span>
+            {llmAvailable === false && (
+              <span className="text-yellow-500 text-[10px]">(API error)</span>
+            )}
+          </span>
+        )}
+
+        {/* Keyboard hints */}
+        {romLoaded && (
+          <span className="text-[10px] text-gray-600">
+            F1: AI toggle | Ctrl+D: debug
+          </span>
+        )}
+      </div>
+
+      {/* Debug Panel */}
+      <DebugPanel
+        gameState={gameState}
+        llmStatus={llmStatus}
+        lastPrompt={lastPrompt}
+        lastResponse={lastResponse}
+        visible={debugVisible}
+        onToggle={() => setDebugVisible((v) => !v)}
+      />
+
+      {/* Always-visible debug status bar */}
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: '28px',
+          background: '#111827',
+          borderTop: '1px solid #374151',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '18px',
+          fontFamily: '"Press Start 2P", monospace',
+          fontSize: '9px',
+          zIndex: 100,
+          padding: '0 16px',
+        }}
+      >
+        {/* Calibration */}
+        <span style={{ color: debugInfo.calibrated ? '#4ade80' : '#f87171' }}>
+          [CAL: {debugInfo.calibrated ? '✓' : '✗'}]
+        </span>
+
+        {/* Frame count */}
+        <span style={{ color: '#94a3b8' }}>
+          [Frames: {debugInfo.frames.toLocaleString()}]
+        </span>
+
+        {/* Last dialogue event */}
+        <span
+          style={{
+            color:
+              debugInfo.lastEvent === 'dialogue'
+                ? '#facc15'
+                : debugInfo.lastEvent === 'dialogue-end'
+                  ? '#94a3b8'
+                  : '#64748b',
+          }}
+        >
+          [Dialogue: {debugInfo.lastEvent}]
+        </span>
+
+        {/* AI status */}
+        <span
+          style={{
+            color:
+              debugInfo.status === 'generating'
+                ? '#60a5fa'
+                : debugInfo.status === 'error'
+                  ? '#f87171'
+                  : '#4ade80',
+          }}
+        >
+          [AI: {debugInfo.status}]
+        </span>
+
+        {/* Ollama connection */}
+        <span style={{ color: debugInfo.apiConnected ? '#4ade80' : '#f87171' }}>
+          [Haiku: {debugInfo.apiConnected ? '✓' : '✗'}]
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export default App;
