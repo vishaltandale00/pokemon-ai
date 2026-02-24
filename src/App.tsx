@@ -9,6 +9,7 @@ import type { EmulatorModule } from './emulator/mgba-init';
 import {
   pauseEmulator,
   resumeEmulator,
+  setSpeed,
   pressButton,
   releaseButton,
   registerFrameCallback,
@@ -18,7 +19,21 @@ import { readGameState } from './memory/game-state';
 import { ClaudeProvider } from './ai/llm-provider';
 import { AIEngine } from './engine/ai-engine';
 import type { AIEngineState } from './engine/ai-engine';
-import { ApiKeyInput, getStoredApiKey } from './ui/ApiKeyInput';
+import { ApiKeyInput, getStoredApiKey, storeApiKey } from './ui/ApiKeyInput';
+import {
+  clearDialogueTraces,
+  exportDialogueTracesAsJsonl,
+  setActiveRunId,
+} from './eval/trace-store';
+import {
+  clearE2ETimelineEvents,
+  exportE2ETimelineJsonl,
+  installE2EBridge,
+  isE2EMode,
+  recordE2ETimelineEvent,
+  removeE2EBridge,
+  type E2ESnapshot,
+} from './eval/e2e-runtime';
 
 // GBA native resolution × 3
 const CANVAS_WIDTH = 720;
@@ -42,9 +57,24 @@ const KEY_MAP: Record<string, string> = {
   Shift: 'SELECT',
 };
 
+const E2E_SPEED = {
+  precision: 1,
+  battle: 4,
+  overworld: 8,
+} as const;
+
+function hasReadablePlayerName(name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  // Emerald trainer names are short and should not contain decode-noise bytes.
+  return /^[A-Za-z0-9 ]{1,10}$/.test(trimmed);
+}
+
 function isStartupStateCoherent(state: import('./memory/game-state').GameState): boolean {
-  if (!state.playerName || state.playerName.trim().length === 0) return false;
+  if (!hasReadablePlayerName(state.playerName)) return false;
   if (state.mapGroup === 0 && state.mapNumber === 0) return false;
+  if (state.isInBattle) return false;
+  if (state.partyCount < 1) return false;
   if (state.partyCount > 6) return false;
   return true;
 }
@@ -82,23 +112,104 @@ function App() {
     apiConnected: false,
   });
 
+  const e2eEnabled = isE2EMode();
+  const e2eAdaptiveSpeedRef = useRef(true);
+  const e2eCurrentSpeedRef = useRef(1);
+  const e2eManualSpeedRef = useRef<number | null>(null);
+  const lastDialogueActiveRef = useRef(false);
+  const lastBattleActiveRef = useRef(false);
+  const lastLlmStatusRef = useRef<'idle' | 'generating' | 'error'>('idle');
+  const romLoadedRef = useRef(romLoaded);
+  const errorRef = useRef<string | null>(error);
+  const debugInfoRef = useRef(debugInfo);
+  const gameStateRef = useRef(gameState);
+  const llmStatusRef = useRef(llmStatus);
+  const aiEnabledRef = useRef(aiEnabled);
+
+  useEffect(() => {
+    romLoadedRef.current = romLoaded;
+    errorRef.current = error;
+    debugInfoRef.current = debugInfo;
+    gameStateRef.current = gameState;
+    llmStatusRef.current = llmStatus;
+    aiEnabledRef.current = aiEnabled;
+  }, [aiEnabled, debugInfo, error, gameState, llmStatus, romLoaded]);
+
+  const waitFrames = useCallback(async (frames: number) => {
+    const frameBudget = Math.max(0, Math.floor(frames));
+    const target = frameCountRef.current + frameBudget;
+    const deadline = Date.now() + Math.max(20_000, frameBudget * 200);
+    while (frameCountRef.current < target) {
+      if (Date.now() > deadline) {
+        throw new Error(
+          `Timed out waiting for ${frameBudget} frame(s). ` +
+          `Current=${frameCountRef.current} target=${target}`,
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, 16));
+    }
+  }, []);
+
+  const applyE2ESpeed = useCallback((state: AIEngineState | null) => {
+    if (!e2eEnabled || !romLoaded) return;
+
+    const mod = emulatorRef.current;
+    if (!mod) return;
+
+    let target = e2eCurrentSpeedRef.current;
+    if (e2eManualSpeedRef.current && e2eManualSpeedRef.current > 0) {
+      target = e2eManualSpeedRef.current;
+    } else if (e2eAdaptiveSpeedRef.current) {
+      const isGenerating = state?.llmStatus === 'generating';
+      const dialogueActive = Boolean(state?.gameState?.dialogueActive);
+      const inBattle = Boolean(state?.gameState?.isInBattle);
+      target = isGenerating || dialogueActive
+        ? E2E_SPEED.precision
+        : inBattle
+          ? E2E_SPEED.battle
+          : E2E_SPEED.overworld;
+    }
+
+    if (target !== e2eCurrentSpeedRef.current) {
+      setSpeed(mod, target);
+      e2eCurrentSpeedRef.current = target;
+      recordE2ETimelineEvent('speed_changed', { target, adaptive: e2eAdaptiveSpeedRef.current });
+    }
+  }, [e2eEnabled, romLoaded]);
+
   // ── Initialize emulator ───────────────────────────────────────────────
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || emulatorRef.current) return;
 
+    if (e2eEnabled) {
+      recordE2ETimelineEvent('app_boot');
+    }
+
     initEmulator(canvas)
       .then((module) => {
         emulatorRef.current = module;
         setEmulator(module);
+        if (e2eEnabled) {
+          // Headless automation can hit audio runtime issues; disable audio in E2E runs.
+          try {
+            module.pauseAudio();
+            module.setVolume(0);
+            recordE2ETimelineEvent('audio_disabled_for_e2e');
+          } catch {
+            // best-effort
+          }
+        }
         console.log('[Pokemon AI] Emulator initialized');
+        recordE2ETimelineEvent('emulator_initialized');
       })
       .catch((err) => {
         const message = err instanceof Error ? err.message : String(err);
         setError(`Failed to initialize emulator: ${message}`);
         console.error('[Pokemon AI] Init error:', err);
+        recordE2ETimelineEvent('emulator_init_error', { message });
       });
-  }, []);
+  }, [e2eEnabled]);
 
   // ── Handle ROM loading & AI engine bootstrap ──────────────────────────
   const handleRomSelected = useCallback(
@@ -108,14 +219,17 @@ function App() {
 
       try {
         setError(null);
+        recordE2ETimelineEvent('rom_load_started', { name: file.name, size: file.size });
         const success = await loadRom(mod, file);
         if (!success) {
           setError('Failed to load ROM. Make sure it is a valid Pokemon Emerald (US) ROM.');
+          recordE2ETimelineEvent('rom_load_failed');
           return;
         }
 
         setRomLoaded(true);
         console.log('[Pokemon AI] ROM loaded:', file.name);
+        recordE2ETimelineEvent('rom_loaded', { name: file.name });
 
         // ── Memory reader ──────────────────────────────────────────
         const reader = new MemoryReader();
@@ -135,6 +249,7 @@ function App() {
 
         if (!calibrated) {
           setError('Memory calibration failed. Is this a US Pokemon Emerald ROM?');
+          recordE2ETimelineEvent('memory_calibration_failed');
           setGameState({
             playerName: '???',
             badges: 0,
@@ -150,6 +265,7 @@ function App() {
         console.log('[Pokemon AI] Memory reader calibrated');
         console.log('[Pokemon AI] Memory offsets:', reader.getCalibrationInfo());
         setDebugInfo((prev) => ({ ...prev, calibrated: true }));
+        recordE2ETimelineEvent('memory_calibrated', reader.getCalibrationInfo());
 
         // Sanity-check that calibration resolves to coherent live game state
         // before booting AI systems.
@@ -172,14 +288,17 @@ function App() {
             'Memory mapping check failed: game state is incoherent (empty name/map 0/0). ' +
             'Reload ROM and ensure Emerald US v1.0 save is in overworld.',
           );
+          recordE2ETimelineEvent('startup_state_incoherent');
           return;
         }
+        recordE2ETimelineEvent('startup_state_coherent');
 
         // ── LLM provider ───────────────────────────────────────────
         const currentKey = apiKey ?? getStoredApiKey();
         console.log('[Pokemon AI] Key source:', apiKey ? 'state' : 'storage', 'key starts with:', currentKey?.slice(0, 10) ?? 'NULL');
         if (!currentKey) {
           setError('No API key configured. Please enter your Anthropic API key.');
+          recordE2ETimelineEvent('api_key_missing');
           return;
         }
         const provider = new ClaudeProvider({ apiKey: currentKey });
@@ -189,8 +308,10 @@ function App() {
         if (!available) {
           setError('API key validation failed. Check your Anthropic API key.');
           console.warn('[Pokemon AI] Claude API not reachable or key invalid');
+          recordE2ETimelineEvent('api_key_invalid');
           return;
         }
+        recordE2ETimelineEvent('api_key_valid');
 
         // ── AI Engine ──────────────────────────────────────────────
         const engine = new AIEngine({
@@ -204,6 +325,24 @@ function App() {
 
         // Subscribe to state changes
         engine.onStateChange((state: AIEngineState) => {
+          const dialogueActive = Boolean(state.gameState?.dialogueActive);
+          const inBattle = Boolean(state.gameState?.isInBattle);
+          if (dialogueActive !== lastDialogueActiveRef.current) {
+            recordE2ETimelineEvent(dialogueActive ? 'dialogue_opened' : 'dialogue_closed');
+            lastDialogueActiveRef.current = dialogueActive;
+          }
+          if (inBattle !== lastBattleActiveRef.current) {
+            recordE2ETimelineEvent(inBattle ? 'battle_entered' : 'battle_exited');
+            lastBattleActiveRef.current = inBattle;
+          }
+          if (state.llmStatus !== lastLlmStatusRef.current) {
+            recordE2ETimelineEvent('llm_status_changed', {
+              from: lastLlmStatusRef.current,
+              to: state.llmStatus,
+            });
+            lastLlmStatusRef.current = state.llmStatus;
+          }
+
           if (state.gameState) {
             setGameState({
               playerName: state.gameState.playerName,
@@ -228,6 +367,8 @@ function App() {
             status: state.llmStatus,
             lastEvent: state.gameState?.dialogueActive ? 'dialogue' : prev.lastEvent === 'dialogue' ? 'dialogue-end' : prev.lastEvent,
           }));
+
+          applyE2ESpeed(state);
         });
 
         // Register the per-frame callback
@@ -239,6 +380,10 @@ function App() {
             setDebugInfo((prev) => ({ ...prev, frames: frameCountRef.current }));
           }
         });
+
+        // Ensure emulation is actively running for browser automation and bridge frame waits.
+        resumeEmulator(mod);
+        recordE2ETimelineEvent('emulator_resumed');
 
         // Set initial placeholder game state
         setGameState({
@@ -252,13 +397,16 @@ function App() {
         });
 
         console.log('[Pokemon AI] AI engine started');
+        recordE2ETimelineEvent('ai_engine_started');
+        applyE2ESpeed(engine.state);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         console.error('[Pokemon AI] ROM load error:', err);
         setError(`Error loading ROM: ${message}`);
+        recordE2ETimelineEvent('rom_load_exception', { message });
       }
     },
-    [apiKey],
+    [apiKey, applyE2ESpeed],
   );
 
   // ── Keyboard input ────────────────────────────────────────────────────
@@ -279,6 +427,7 @@ function App() {
           const next = !engine.state.isEnabled;
           engine.setEnabled(next);
           setAiEnabled(next);
+          recordE2ETimelineEvent('ai_toggled', { enabled: next });
         }
         return;
       }
@@ -310,6 +459,113 @@ function App() {
       window.removeEventListener('keyup', onKeyUp);
     };
   }, [romLoaded]);
+
+  useEffect(() => {
+    if (!e2eEnabled) return;
+
+    const getSnapshot = (): E2ESnapshot => ({
+      timestampMs: Date.now(),
+      romLoaded: romLoadedRef.current,
+      calibrated: debugInfoRef.current.calibrated,
+      frameCount: frameCountRef.current,
+      llmStatus: llmStatusRef.current,
+      lastEvent: debugInfoRef.current.lastEvent,
+      apiConnected: debugInfoRef.current.apiConnected,
+      aiEnabled: aiEnabledRef.current,
+      currentSpeed: e2eCurrentSpeedRef.current,
+      adaptiveSpeedEnabled: e2eAdaptiveSpeedRef.current,
+      hasError: Boolean(errorRef.current),
+      errorMessage: errorRef.current,
+      mapGroup: gameStateRef.current?.mapGroup ?? 0,
+      mapNumber: gameStateRef.current?.mapNumber ?? 0,
+      inBattle: Boolean(gameStateRef.current?.isInBattle),
+      dialogueActive: Boolean(gameStateRef.current?.dialogueActive),
+      playerName: gameStateRef.current?.playerName ?? '',
+      badges: gameStateRef.current?.badges ?? 0,
+    });
+
+    installE2EBridge({
+      setRunId: (runId: string) => {
+        const trimmed = runId.trim();
+        if (!trimmed) return;
+        setActiveRunId(trimmed);
+        recordE2ETimelineEvent('run_id_set', { runId: trimmed });
+      },
+      setApiKey: (nextApiKey: string) => {
+        const trimmed = nextApiKey.trim();
+        if (!trimmed) return;
+        storeApiKey(trimmed, true);
+        setApiKey(trimmed);
+        recordE2ETimelineEvent('api_key_set_by_e2e');
+      },
+      tap: async (button: string, frames: number = 2) => {
+        const mod = emulatorRef.current;
+        if (!mod) throw new Error('Emulator is not initialized');
+        pressButton(mod, button);
+        await waitFrames(frames);
+        releaseButton(mod, button);
+      },
+      waitFrames,
+      setSpeedMultiplier: (multiplier: number) => {
+        const mod = emulatorRef.current;
+        if (!mod) return;
+        if (!Number.isFinite(multiplier) || multiplier <= 0) return;
+        e2eAdaptiveSpeedRef.current = false;
+        e2eManualSpeedRef.current = multiplier;
+        setSpeed(mod, multiplier);
+        e2eCurrentSpeedRef.current = multiplier;
+        recordE2ETimelineEvent('speed_changed', { target: multiplier, adaptive: false });
+      },
+      setAdaptiveSpeedEnabled: (enabled: boolean) => {
+        e2eAdaptiveSpeedRef.current = enabled;
+        if (enabled) {
+          e2eManualSpeedRef.current = null;
+          applyE2ESpeed(aiEngineRef.current?.state ?? null);
+        }
+        recordE2ETimelineEvent('adaptive_speed_toggled', { enabled });
+      },
+      getSnapshot,
+      exportDialogueTracesJsonl: () => exportDialogueTracesAsJsonl(),
+      clearDialogueTraces: () => clearDialogueTraces(),
+      exportTimelineJsonl: () => exportE2ETimelineJsonl(),
+      clearTimeline: () => clearE2ETimelineEvents(),
+      uploadSave: async (fileName: string, bytes: number[]) => {
+        const mod = emulatorRef.current;
+        if (!mod) throw new Error('Emulator is not initialized');
+        const data = Uint8Array.from(bytes);
+        const file = new File([data], fileName, { type: 'application/octet-stream' });
+
+        await new Promise<void>((resolve, reject) => {
+          let settled = false;
+          const finish = (err?: unknown) => {
+            if (settled) return;
+            settled = true;
+            if (err) {
+              reject(err);
+              return;
+            }
+            resolve();
+          };
+
+          const timer = setTimeout(() => finish(), 2000);
+          try {
+            mod.uploadSaveOrSaveState(file, () => {
+              clearTimeout(timer);
+              finish();
+            });
+          } catch (err) {
+            clearTimeout(timer);
+            finish(err);
+          }
+        });
+
+        recordE2ETimelineEvent('save_uploaded', { fileName, bytes: data.length });
+      },
+    });
+
+    recordE2ETimelineEvent('e2e_bridge_ready', { ...getSnapshot() });
+    return () => removeE2EBridge();
+  }, [applyE2ESpeed, e2eEnabled, waitFrames]);
 
   // ── Cleanup AI engine on unmount ──────────────────────────────────────
   useEffect(() => {

@@ -1,0 +1,149 @@
+{
+  "runId": "20260224-190803-eb465e",
+  "failedAt": "2026-02-24T19:08:06.094Z",
+  "message": "Startup state invalid for autonomous play (player=\"\", inBattle=false). Use a stable overworld save with E2E_SAVE_PATH.",
+  "stack": "Error: Startup state invalid for autonomous play (player=\"\", inBattle=false). Use a stable overworld save with E2E_SAVE_PATH.\n    at runE2E (file:///Users/vishaltandale/ProjectsDev/pokemon-ai/scripts/e2e-run.mjs:425:13)\n    at async runE2EFull (file:///Users/vishaltandale/ProjectsDev/pokemon-ai/scripts/e2e-full.mjs:25:21)",
+  "console": [
+    {
+      "timestampMs": 1771960084868,
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "timestampMs": 1771960084876,
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "timestampMs": 1771960084897,
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "timestampMs": 1771960085105,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771960085105,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771960085899,
+      "type": "log",
+      "text": "[Pokemon AI] ROM written to VFS: /rom/Pokemon - Emerald Version (USA, Europe)1.gba (16777216 bytes)"
+    },
+    {
+      "timestampMs": 1771960085919,
+      "type": "log",
+      "text": "[Pokemon AI] loadGame result: true"
+    },
+    {
+      "timestampMs": 1771960085919,
+      "type": "log",
+      "text": "[Pokemon AI] ROM loaded: Pokemon - Emerald Version (USA, Europe)1.gba"
+    },
+    {
+      "timestampMs": 1771960085921,
+      "type": "log",
+      "text": "[MemoryReader] ROM found: heapSize=268435456, romOffset=-133795743"
+    },
+    {
+      "timestampMs": 1771960085921,
+      "type": "log",
+      "text": "[MemoryReader] single-offset rejected: saveblock pointer addresses out of bounds"
+    },
+    {
+      "timestampMs": 1771960085921,
+      "type": "log",
+      "text": "[MemoryReader] Single-offset mapping failed validation, scanning per-region..."
+    },
+    {
+      "timestampMs": 1771960085921,
+      "type": "log",
+      "text": "[MemoryReader] IWRAM offset: -48879616"
+    },
+    {
+      "timestampMs": 1771960085950,
+      "type": "log",
+      "text": "[MemoryReader] EWRAM offset: -29552640"
+    },
+    {
+      "timestampMs": 1771960085950,
+      "type": "log",
+      "text": "[MemoryReader] Calibration success (score=11)"
+    },
+    {
+      "timestampMs": 1771960085950,
+      "type": "log",
+      "text": "[Pokemon AI] Memory reader calibrated"
+    },
+    {
+      "timestampMs": 1771960085950,
+      "type": "log",
+      "text": "[Pokemon AI] Memory offsets: {romOffset: -133795743, ewramOffset: -29552640, iwramOffset: -48879616}"
+    },
+    {
+      "timestampMs": 1771960086055,
+      "type": "warning",
+      "text": "The ScriptProcessorNode is deprecated. Use AudioWorkletNode instead. (https://bit.ly/audio-worklet)"
+    },
+    {
+      "timestampMs": 1771960086061,
+      "type": "error",
+      "text": "worker sent an error! http://127.0.0.1:4173/node_modules/@thenick775/mgba-wasm/dist/mgba.js?worker_file&type=module:931: Uncaught RuntimeError: function signature mismatch"
+    }
+  ],
+  "pageErrors": [
+    {
+      "timestampMs": 1771960086061,
+      "message": "ErrorEvent"
+    },
+    {
+      "timestampMs": 1771960086061,
+      "message": "function signature mismatch"
+    }
+  ],
+  "runnerEvents": [
+    {
+      "timestampMs": 1771960084142,
+      "type": "dev_server_started",
+      "payload": {
+        "appUrl": "http://127.0.0.1:4173"
+      }
+    },
+    {
+      "timestampMs": 1771960085882,
+      "type": "save_uploaded",
+      "payload": {
+        "name": "emerald-overworld-seed.sav",
+        "bytes": 131072
+      }
+    },
+    {
+      "timestampMs": 1771960086094,
+      "type": "initial_snapshot",
+      "payload": {
+        "timestampMs": 1771960086094,
+        "romLoaded": true,
+        "calibrated": true,
+        "frameCount": 0,
+        "llmStatus": "idle",
+        "lastEvent": "none",
+        "apiConnected": false,
+        "aiEnabled": true,
+        "currentSpeed": 1,
+        "adaptiveSpeedEnabled": true,
+        "hasError": false,
+        "errorMessage": null,
+        "mapGroup": 0,
+        "mapNumber": 0,
+        "inBattle": false,
+        "dialogueActive": false,
+        "playerName": "",
+        "badges": 0
+      }
+    }
+  ]
+}

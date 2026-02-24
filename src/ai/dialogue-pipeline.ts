@@ -24,6 +24,7 @@ import { getRecentEvents, loadJournal } from './game-journal';
 import type { DialogueTraceRecord } from '../eval/types';
 import { hashText } from '../eval/hash';
 import { getActiveRunId, recordDialogueTrace } from '../eval/trace-store';
+import { recordE2ETimelineEvent } from '../eval/e2e-runtime';
 
 /** Max bytes to scan for a 0xFF terminator to consider the buffer "populated". */
 const MAX_VALID_TEXT_LENGTH = 500;
@@ -147,6 +148,7 @@ export class DialoguePipeline {
       let retryCount = 0;
       let usedFallbackSource = false;
       let llmLatencyMs = 0;
+      recordE2ETimelineEvent('pipeline_started', { runId, eventId });
 
       // 1. Yield first so we exit the synchronous mGBA frame callback,
       //    then pause — calling pauseGame() inside videoFrameEndedCallback deadlocks.
@@ -186,19 +188,23 @@ export class DialoguePipeline {
           if (classification === 'readable') {
             originalText = decoded;
             console.log(`[DialoguePipeline] Read text (attempt ${attempt + 1}):`, JSON.stringify(originalText));
+            recordE2ETimelineEvent('pipeline_source_ready', { eventId, attempt: attempt + 1 });
             break;
           }
 
           if (classification === 'garbled') {
             sawGarbledBuffer = true;
             console.log(`[DialoguePipeline] Buffer decoded as garbled text (attempt ${attempt + 1}), retrying...`);
+            recordE2ETimelineEvent('pipeline_source_garbled', { eventId, attempt: attempt + 1 });
           } else {
             console.log(`[DialoguePipeline] Buffer text too short (attempt ${attempt + 1}), retrying...`);
+            recordE2ETimelineEvent('pipeline_source_short', { eventId, attempt: attempt + 1 });
           }
           continue;
         }
 
         console.log(`[DialoguePipeline] Buffer not ready (attempt ${attempt + 1}/${MAX_ATTEMPTS}), retrying...`);
+        recordE2ETimelineEvent('pipeline_source_not_ready', { eventId, attempt: attempt + 1 });
       }
 
       // If we never got clean text, either use a safe fallback (garbled buffer)
@@ -208,8 +214,10 @@ export class DialoguePipeline {
           originalText = 'The NPC says a short line to the player.';
           usedFallbackSource = true;
           console.log('[DialoguePipeline] Using fallback source line for LLM prompt');
+          recordE2ETimelineEvent('pipeline_source_fallback_used', { eventId });
         } else {
           console.log('[DialoguePipeline] No valid text after polling, resuming:', JSON.stringify(originalText));
+          recordE2ETimelineEvent('pipeline_skipped_no_source', { eventId });
           this.config.resumeEmulator();
           this.processing = false;
           return;
@@ -234,6 +242,7 @@ export class DialoguePipeline {
       const systemPrompt = buildDialogueSystemPrompt();
 
       console.log('[DialoguePipeline] Calling LLM with prompt length:', prompt.length);
+      recordE2ETimelineEvent('pipeline_llm_start', { eventId, promptLength: prompt.length });
 
       let generated: string;
       try {
@@ -246,9 +255,14 @@ export class DialoguePipeline {
         });
         llmLatencyMs = Date.now() - startedAt;
         console.log('[DialoguePipeline] LLM response:', JSON.stringify(generated));
+        recordE2ETimelineEvent('pipeline_llm_success', { eventId, latencyMs: llmLatencyMs });
       } catch (llmErr) {
         // LLM failed — fall back to original text
         console.warn('[DialoguePipeline] LLM failed, keeping original text:', llmErr);
+        recordE2ETimelineEvent('pipeline_llm_error', {
+          eventId,
+          message: llmErr instanceof Error ? llmErr.message : String(llmErr),
+        });
         this.recordTrace({
           runId,
           episodeId,
@@ -305,6 +319,11 @@ export class DialoguePipeline {
       const encoded = encodeGen3Text(finalText, STRING_VAR4_SIZE - 1);
       this.config.reader.writeBytes(EWRAM_STRING_VAR4, encoded);
       console.log('[DialoguePipeline] Wrote AI text to memory:', JSON.stringify(finalText));
+      recordE2ETimelineEvent('pipeline_text_written', {
+        eventId,
+        length: finalText.length,
+        usedFallbackSource,
+      });
 
       this.recordTrace({
         runId,
@@ -353,9 +372,13 @@ export class DialoguePipeline {
       } catch {
         // swallow
       }
+      recordE2ETimelineEvent('pipeline_unhandled_error', {
+        message: error instanceof Error ? error.message : String(error),
+      });
       this.config.onError?.(error as Error);
     } finally {
       this.processing = false;
+      recordE2ETimelineEvent('pipeline_finished');
     }
   }
 

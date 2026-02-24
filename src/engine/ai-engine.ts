@@ -19,6 +19,13 @@ import {
   getTrainerIntelligence,
 } from '../ai/context-builder';
 import { updateProgressionOnLoss } from '../battle/trainer-progression';
+import { recordE2ETimelineEvent } from '../eval/e2e-runtime';
+
+function hasReadablePlayerName(name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  return /^[A-Za-z0-9 ]{1,10}$/.test(trimmed);
+}
 
 export interface AIEngineConfig {
   provider: LLMProvider;
@@ -138,6 +145,7 @@ export class AIEngine {
     this.dialoguePipeline.enabled = enabled;
     this.battleAI.enabled = enabled;
     this.updateState({ isEnabled: enabled });
+    recordE2ETimelineEvent('engine_enabled_changed', { enabled });
   }
 
   /**
@@ -161,6 +169,9 @@ export class AIEngine {
         // Memory read failed - game might be in transition
         if (this.frameCount % 60 === 0) {
           console.warn('[AIEngine] readGameState failed:', e instanceof Error ? e.message : e);
+          recordE2ETimelineEvent('read_game_state_failed', {
+            message: e instanceof Error ? e.message : String(e),
+          });
         }
       }
     }
@@ -168,14 +179,17 @@ export class AIEngine {
     // Poll dialogue detector every frame
     const dialogueEvent = this.dialogueDetector.poll();
     if (dialogueEvent === 'opened') {
+      recordE2ETimelineEvent('detector_dialogue_opened');
       if (this._state.gameState) {
         console.log('[AIEngine] Dialogue opened, processing immediately');
         this.pendingDialogue = false;
+        recordE2ETimelineEvent('dialogue_processing_immediate');
         this.handleDialogueOpened();
       } else {
         // Game state not ready yet — remember we need to process this dialogue
         console.log('[AIEngine] Dialogue opened but gameState not ready, deferring...');
         this.pendingDialogue = true;
+        recordE2ETimelineEvent('dialogue_processing_deferred');
       }
     }
 
@@ -183,12 +197,14 @@ export class AIEngine {
     if (this.pendingDialogue && this._state.gameState && this.dialogueDetector.isActive) {
       console.log('[AIEngine] Processing deferred dialogue now');
       this.pendingDialogue = false;
+      recordE2ETimelineEvent('dialogue_processing_resumed');
       this.handleDialogueOpened();
     }
 
     // Poll battle monitor every frame
     const battleEvent = this.battleMonitor.poll();
     if (battleEvent.type !== 'none') {
+      recordE2ETimelineEvent('battle_event', { type: battleEvent.type });
       this.handleBattleEvent(battleEvent);
     }
   }
@@ -209,12 +225,21 @@ export class AIEngine {
         mapNumber: gs.mapNumber,
         partyCount: gs.partyCount,
       });
+      recordE2ETimelineEvent('dialogue_skipped_incoherent_state');
       return;
     }
 
     // Don't replace dialogue during battles (handled separately)
-    if (gs.isInBattle) return;
+    if (gs.isInBattle) {
+      recordE2ETimelineEvent('dialogue_skipped_in_battle');
+      return;
+    }
 
+    recordE2ETimelineEvent('dialogue_pipeline_invoked', {
+      mapGroup: gs.mapGroup,
+      mapNumber: gs.mapNumber,
+      badges: gs.badges,
+    });
     this.dialoguePipeline.onDialogueOpened({
       playerName: gs.playerName,
       badges: gs.badges,
@@ -225,8 +250,9 @@ export class AIEngine {
   }
 
   private isGameStateCoherent(gs: GameState): boolean {
-    if (!gs.playerName || gs.playerName.trim().length === 0) return false;
+    if (!hasReadablePlayerName(gs.playerName)) return false;
     if (gs.mapGroup === 0 && gs.mapNumber === 0) return false;
+    if (gs.partyCount < 1) return false;
     if (gs.partyCount > 6) return false;
     return true;
   }

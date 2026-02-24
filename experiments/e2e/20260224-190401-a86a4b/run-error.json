@@ -1,0 +1,127 @@
+{
+  "runId": "20260224-190401-a86a4b",
+  "failedAt": "2026-02-24T19:04:06.336Z",
+  "message": "Startup state invalid for autonomous play (player=\"\", inBattle=false). Use a stable overworld save with E2E_SAVE_PATH.",
+  "stack": "Error: Startup state invalid for autonomous play (player=\"\", inBattle=false). Use a stable overworld save with E2E_SAVE_PATH.\n    at runE2E (file:///Users/vishaltandale/ProjectsDev/pokemon-ai/scripts/e2e-run.mjs:422:13)",
+  "console": [
+    {
+      "timestampMs": 1771959845109,
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "timestampMs": 1771959845114,
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "timestampMs": 1771959845139,
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "timestampMs": 1771959845398,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771959845398,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771959845929,
+      "type": "log",
+      "text": "[Pokemon AI] ROM written to VFS: /rom/Pokemon - Emerald Version (USA, Europe)1.gba (16777216 bytes)"
+    },
+    {
+      "timestampMs": 1771959845946,
+      "type": "log",
+      "text": "[Pokemon AI] loadGame result: true"
+    },
+    {
+      "timestampMs": 1771959845946,
+      "type": "log",
+      "text": "[Pokemon AI] ROM loaded: Pokemon - Emerald Version (USA, Europe)1.gba"
+    },
+    {
+      "timestampMs": 1771959845948,
+      "type": "log",
+      "text": "[MemoryReader] ROM found: heapSize=268435456, romOffset=-133793295"
+    },
+    {
+      "timestampMs": 1771959845948,
+      "type": "log",
+      "text": "[MemoryReader] single-offset rejected: saveblock pointer addresses out of bounds"
+    },
+    {
+      "timestampMs": 1771959845948,
+      "type": "log",
+      "text": "[MemoryReader] Single-offset mapping failed validation, scanning per-region..."
+    },
+    {
+      "timestampMs": 1771959845949,
+      "type": "log",
+      "text": "[MemoryReader] IWRAM offset: -48879616"
+    },
+    {
+      "timestampMs": 1771959845982,
+      "type": "log",
+      "text": "[MemoryReader] EWRAM offset: -29552640"
+    },
+    {
+      "timestampMs": 1771959845982,
+      "type": "log",
+      "text": "[MemoryReader] Calibration success (score=11)"
+    },
+    {
+      "timestampMs": 1771959845982,
+      "type": "log",
+      "text": "[Pokemon AI] Memory reader calibrated"
+    },
+    {
+      "timestampMs": 1771959845982,
+      "type": "log",
+      "text": "[Pokemon AI] Memory offsets: {romOffset: -133793295, ewramOffset: -29552640, iwramOffset: -48879616}"
+    },
+    {
+      "timestampMs": 1771959846116,
+      "type": "warning",
+      "text": "The ScriptProcessorNode is deprecated. Use AudioWorkletNode instead. (https://bit.ly/audio-worklet)"
+    }
+  ],
+  "pageErrors": [],
+  "runnerEvents": [
+    {
+      "timestampMs": 1771959841820,
+      "type": "dev_server_started",
+      "payload": {
+        "appUrl": "http://127.0.0.1:4173"
+      }
+    },
+    {
+      "timestampMs": 1771959846336,
+      "type": "initial_snapshot",
+      "payload": {
+        "timestampMs": 1771959846335,
+        "romLoaded": true,
+        "calibrated": true,
+        "frameCount": 0,
+        "llmStatus": "idle",
+        "lastEvent": "none",
+        "apiConnected": false,
+        "aiEnabled": true,
+        "currentSpeed": 1,
+        "adaptiveSpeedEnabled": true,
+        "hasError": false,
+        "errorMessage": null,
+        "mapGroup": 0,
+        "mapNumber": 0,
+        "inBattle": false,
+        "dialogueActive": false,
+        "playerName": "",
+        "badges": 0
+      }
+    }
+  ]
+}

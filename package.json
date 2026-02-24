@@ -16,12 +16,15 @@
     "eval:autopatch": "node scripts/eval-autopatch.mjs",
     "eval:report": "node scripts/eval-report.mjs",
     "eval:full": "node scripts/eval-full.mjs",
-    "eval:grind": "node scripts/eval-grind.mjs"
+    "eval:grind": "node scripts/eval-grind.mjs",
+    "eval:e2e:run": "node scripts/e2e-run.mjs",
+    "eval:e2e:judge": "node scripts/e2e-judge.mjs",
+    "eval:e2e:full": "node scripts/e2e-full.mjs"
   },
   "dependencies": {
     "@fontsource/press-start-2p": "^5.2.7",
     "@tailwindcss/vite": "^4.2.0",
-    "@thenick775/mgba-wasm": "^2.4.1",
+    "@thenick775/mgba-wasm": "^2.3.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tailwindcss": "^4.2.0"
@@ -39,6 +42,7 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "jsdom": "^28.1.0",
+    "playwright": "^1.56.1",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.48.0",
     "vite": "^7.3.1",

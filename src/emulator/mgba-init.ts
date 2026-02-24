@@ -3,6 +3,7 @@ import type { mGBAEmulator } from '@thenick775/mgba-wasm';
 export type EmulatorModule = mGBAEmulator;
 
 let moduleInstance: EmulatorModule | null = null;
+let moduleInitPromise: Promise<EmulatorModule> | null = null;
 
 function ensureRuntimeDirs(module: EmulatorModule): void {
   // Minimal in-memory fallback when IDBFS sync is unavailable/corrupt.
@@ -67,43 +68,53 @@ async function clearMgbaIndexedDb(): Promise<void> {
  */
 export async function initEmulator(canvas: HTMLCanvasElement): Promise<EmulatorModule> {
   if (moduleInstance) return moduleInstance;
+  if (moduleInitPromise) return moduleInitPromise;
 
-  // Dynamic import to handle WASM loading
-  const mGBA = (await import('@thenick775/mgba-wasm')).default;
+  moduleInitPromise = (async () => {
+    // Dynamic import to handle WASM loading
+    const mGBA = (await import('@thenick775/mgba-wasm')).default;
 
-  const createModule = async (): Promise<EmulatorModule> => {
-    return mGBA({ canvas });
-  };
+    const createModule = async (): Promise<EmulatorModule> => {
+      return mGBA({ canvas });
+    };
 
-  let module = await createModule();
-  try {
-    await module.FSInit();
-  } catch (firstErr) {
-    if (!shouldAttemptIdbRecovery(firstErr)) {
-      throw firstErr;
-    }
-
-    console.warn(
-      '[Pokemon AI] FSInit failed; clearing mGBA IndexedDB and retrying once:',
-      firstErr,
-    );
-    await clearMgbaIndexedDb();
-
-    module = await createModule();
+    let module = await createModule();
     try {
       await module.FSInit();
-    } catch (secondErr) {
-      // Keep emulator usable even if persistence is broken.
-      console.warn(
-        '[Pokemon AI] FSInit retry failed; using in-memory filesystem fallback:',
-        secondErr,
-      );
-      ensureRuntimeDirs(module);
-    }
-  }
+    } catch (firstErr) {
+      if (!shouldAttemptIdbRecovery(firstErr)) {
+        throw firstErr;
+      }
 
-  moduleInstance = module;
-  return module;
+      console.warn(
+        '[Pokemon AI] FSInit failed; clearing mGBA IndexedDB and retrying once:',
+        firstErr,
+      );
+      await clearMgbaIndexedDb();
+
+      module = await createModule();
+      try {
+        await module.FSInit();
+      } catch (secondErr) {
+        // Keep emulator usable even if persistence is broken.
+        console.warn(
+          '[Pokemon AI] FSInit retry failed; using in-memory filesystem fallback:',
+          secondErr,
+        );
+        ensureRuntimeDirs(module);
+      }
+    }
+
+    moduleInstance = module;
+    return module;
+  })();
+
+  try {
+    return await moduleInitPromise;
+  } catch (err) {
+    moduleInitPromise = null;
+    throw err;
+  }
 }
 
 /**
@@ -118,22 +129,27 @@ export function getEmulator(): EmulatorModule | null {
  * Load a ROM file into the emulator.
  */
 export async function loadRom(module: EmulatorModule, file: File): Promise<boolean> {
-  const romPath = `/rom/${file.name}`;
-  
+  const romPath = `/data/games/${file.name}`;
+
   // Upload the ROM file to the virtual filesystem
   const buffer = await file.arrayBuffer();
   const data = new Uint8Array(buffer);
 
-  // Ensure the /rom directory exists in the virtual FS
+  // Ensure the /data/games directory exists in the virtual FS
   try {
-    module.FS.mkdir('/rom');
+    module.FS.mkdir('/data');
   } catch {
     // Directory may already exist — that's fine
   }
-  
+  try {
+    module.FS.mkdir('/data/games');
+  } catch {
+    // Directory may already exist — that's fine
+  }
+
   module.FS.writeFile(romPath, data);
   console.log(`[Pokemon AI] ROM written to VFS: ${romPath} (${data.length} bytes)`);
-  
+
   // Load the game — loadGame may return boolean or void depending on version
   const result = module.loadGame(romPath);
   console.log(`[Pokemon AI] loadGame result:`, result);
@@ -145,4 +161,5 @@ export async function loadRom(module: EmulatorModule, file: File): Promise<boole
  */
 export function resetEmulator(): void {
   moduleInstance = null;
+  moduleInitPromise = null;
 }

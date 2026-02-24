@@ -1,0 +1,141 @@
+{
+  "runId": "20260224-190554-60125c",
+  "failedAt": "2026-02-24T19:05:56.825Z",
+  "message": "Startup state invalid for autonomous play (player=\"\", inBattle=false). Use a stable overworld save with E2E_SAVE_PATH.",
+  "stack": "Error: Startup state invalid for autonomous play (player=\"\", inBattle=false). Use a stable overworld save with E2E_SAVE_PATH.\n    at runE2E (file:///Users/vishaltandale/ProjectsDev/pokemon-ai/scripts/e2e-run.mjs:425:13)",
+  "console": [
+    {
+      "timestampMs": 1771959955793,
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "timestampMs": 1771959955799,
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "timestampMs": 1771959955821,
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "timestampMs": 1771959956078,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771959956081,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771959956627,
+      "type": "log",
+      "text": "[Pokemon AI] ROM written to VFS: /rom/Pokemon - Emerald Version (USA, Europe)1.gba (16777216 bytes)"
+    },
+    {
+      "timestampMs": 1771959956644,
+      "type": "log",
+      "text": "[Pokemon AI] loadGame result: true"
+    },
+    {
+      "timestampMs": 1771959956644,
+      "type": "log",
+      "text": "[Pokemon AI] ROM loaded: Pokemon - Emerald Version (USA, Europe)1.gba"
+    },
+    {
+      "timestampMs": 1771959956646,
+      "type": "log",
+      "text": "[MemoryReader] ROM found: heapSize=268435456, romOffset=-133795743"
+    },
+    {
+      "timestampMs": 1771959956646,
+      "type": "log",
+      "text": "[MemoryReader] single-offset rejected: saveblock pointer addresses out of bounds"
+    },
+    {
+      "timestampMs": 1771959956646,
+      "type": "log",
+      "text": "[MemoryReader] Single-offset mapping failed validation, scanning per-region..."
+    },
+    {
+      "timestampMs": 1771959956646,
+      "type": "log",
+      "text": "[MemoryReader] IWRAM offset: -48879616"
+    },
+    {
+      "timestampMs": 1771959956674,
+      "type": "log",
+      "text": "[MemoryReader] EWRAM offset: -29552640"
+    },
+    {
+      "timestampMs": 1771959956674,
+      "type": "log",
+      "text": "[MemoryReader] Calibration success (score=11)"
+    },
+    {
+      "timestampMs": 1771959956674,
+      "type": "log",
+      "text": "[Pokemon AI] Memory reader calibrated"
+    },
+    {
+      "timestampMs": 1771959956674,
+      "type": "log",
+      "text": "[Pokemon AI] Memory offsets: {romOffset: -133795743, ewramOffset: -29552640, iwramOffset: -48879616}"
+    },
+    {
+      "timestampMs": 1771959956782,
+      "type": "warning",
+      "text": "The ScriptProcessorNode is deprecated. Use AudioWorkletNode instead. (https://bit.ly/audio-worklet)"
+    },
+    {
+      "timestampMs": 1771959956787,
+      "type": "error",
+      "text": "worker sent an error! http://127.0.0.1:4173/node_modules/@thenick775/mgba-wasm/dist/mgba.js?worker_file&type=module:931: Uncaught RuntimeError: function signature mismatch"
+    }
+  ],
+  "pageErrors": [
+    {
+      "timestampMs": 1771959956787,
+      "message": "ErrorEvent"
+    },
+    {
+      "timestampMs": 1771959956788,
+      "message": "function signature mismatch"
+    }
+  ],
+  "runnerEvents": [
+    {
+      "timestampMs": 1771959955153,
+      "type": "dev_server_started",
+      "payload": {
+        "appUrl": "http://127.0.0.1:4173"
+      }
+    },
+    {
+      "timestampMs": 1771959956825,
+      "type": "initial_snapshot",
+      "payload": {
+        "timestampMs": 1771959956825,
+        "romLoaded": true,
+        "calibrated": true,
+        "frameCount": 0,
+        "llmStatus": "idle",
+        "lastEvent": "none",
+        "apiConnected": false,
+        "aiEnabled": true,
+        "currentSpeed": 1,
+        "adaptiveSpeedEnabled": true,
+        "hasError": false,
+        "errorMessage": null,
+        "mapGroup": 0,
+        "mapNumber": 0,
+        "inBattle": false,
+        "dialogueActive": false,
+        "playerName": "",
+        "badges": 0
+      }
+    }
+  ]
+}

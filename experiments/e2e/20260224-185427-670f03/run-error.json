@@ -1,0 +1,202 @@
+{
+  "runId": "20260224-185427-670f03",
+  "failedAt": "2026-02-24T18:55:05.616Z",
+  "message": "page.evaluate: Error: Timed out waiting for 180 frame(s). Current=1 target=181\n    at Object.waitFrames (http://127.0.0.1:4173/src/App.tsx:117:15)\n    at async eval (eval at evaluate (:290:30), <anonymous>:4:9)\n    at async <anonymous>:316:30",
+  "stack": "page.evaluate: Error: Timed out waiting for 180 frame(s). Current=1 target=181\n    at Object.waitFrames (http://127.0.0.1:4173/src/App.tsx:117:15)\n    at async eval (eval at evaluate (:290:30), <anonymous>:4:9)\n    at async <anonymous>:316:30\n    at runAction (/Users/vishaltandale/ProjectsDev/pokemon-ai/scripts/e2e-run.mjs:175:18)\n    at runE2E (/Users/vishaltandale/ProjectsDev/pokemon-ai/scripts/e2e-run.mjs:414:13)\n    at async runE2EFull (/Users/vishaltandale/ProjectsDev/pokemon-ai/scripts/e2e-full.mjs:25:21)",
+  "console": [
+    {
+      "timestampMs": 1771959268636,
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "timestampMs": 1771959268643,
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "timestampMs": 1771959268662,
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "timestampMs": 1771959268868,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771959268868,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771959269423,
+      "type": "log",
+      "text": "[Pokemon AI] ROM written to VFS: /rom/Pokemon - Emerald Version (USA, Europe)1.gba (16777216 bytes)"
+    },
+    {
+      "timestampMs": 1771959269440,
+      "type": "log",
+      "text": "[Pokemon AI] loadGame result: true"
+    },
+    {
+      "timestampMs": 1771959269440,
+      "type": "log",
+      "text": "[Pokemon AI] ROM loaded: Pokemon - Emerald Version (USA, Europe)1.gba"
+    },
+    {
+      "timestampMs": 1771959269442,
+      "type": "log",
+      "text": "[MemoryReader] ROM found: heapSize=268435456, romOffset=-133795743"
+    },
+    {
+      "timestampMs": 1771959269442,
+      "type": "log",
+      "text": "[MemoryReader] single-offset rejected: saveblock pointer addresses out of bounds"
+    },
+    {
+      "timestampMs": 1771959269442,
+      "type": "log",
+      "text": "[MemoryReader] Single-offset mapping failed validation, scanning per-region..."
+    },
+    {
+      "timestampMs": 1771959269443,
+      "type": "log",
+      "text": "[MemoryReader] IWRAM offset: -48879616"
+    },
+    {
+      "timestampMs": 1771959269470,
+      "type": "log",
+      "text": "[MemoryReader] EWRAM offset: -29552640"
+    },
+    {
+      "timestampMs": 1771959269470,
+      "type": "log",
+      "text": "[MemoryReader] Calibration success (score=11)"
+    },
+    {
+      "timestampMs": 1771959269470,
+      "type": "log",
+      "text": "[Pokemon AI] Memory reader calibrated"
+    },
+    {
+      "timestampMs": 1771959269470,
+      "type": "log",
+      "text": "[Pokemon AI] Memory offsets: {romOffset: -133795743, ewramOffset: -29552640, iwramOffset: -48879616}"
+    },
+    {
+      "timestampMs": 1771959269472,
+      "type": "log",
+      "text": "[Pokemon AI] Key source: state key starts with: sk-ant-api"
+    },
+    {
+      "timestampMs": 1771959269473,
+      "type": "log",
+      "text": "[Pokemon AI] AI engine started"
+    },
+    {
+      "timestampMs": 1771959269573,
+      "type": "warning",
+      "text": "The ScriptProcessorNode is deprecated. Use AudioWorkletNode instead. (https://bit.ly/audio-worklet)"
+    },
+    {
+      "timestampMs": 1771959269578,
+      "type": "log",
+      "text": "[AIEngine] Battle started: Trainer #50118"
+    },
+    {
+      "timestampMs": 1771959269581,
+      "type": "error",
+      "text": "worker sent an error! http://127.0.0.1:4173/node_modules/@thenick775/mgba-wasm/dist/mgba.js?worker_file&type=module:931: Uncaught RuntimeError: function signature mismatch"
+    }
+  ],
+  "pageErrors": [
+    {
+      "timestampMs": 1771959269581,
+      "message": "ErrorEvent"
+    },
+    {
+      "timestampMs": 1771959269581,
+      "message": "function signature mismatch"
+    }
+  ],
+  "runnerEvents": [
+    {
+      "timestampMs": 1771959267670,
+      "type": "dev_server_started",
+      "payload": {
+        "appUrl": "http://127.0.0.1:4173"
+      }
+    },
+    {
+      "timestampMs": 1771959269611,
+      "type": "initial_snapshot",
+      "payload": {
+        "timestampMs": 1771959269611,
+        "romLoaded": true,
+        "calibrated": true,
+        "frameCount": 1,
+        "llmStatus": "idle",
+        "lastEvent": "none",
+        "apiConnected": true,
+        "aiEnabled": true,
+        "currentSpeed": 1,
+        "adaptiveSpeedEnabled": true,
+        "hasError": false,
+        "errorMessage": null,
+        "mapGroup": 8,
+        "mapNumber": 2,
+        "inBattle": true,
+        "dialogueActive": false,
+        "playerName": "    êòLË",
+        "badges": 4
+      }
+    },
+    {
+      "timestampMs": 1771959269611,
+      "type": "action_start",
+      "payload": {
+        "index": 0,
+        "action": {
+          "type": "adaptiveSpeed",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "timestampMs": 1771959269612,
+      "type": "checkpoint",
+      "payload": {
+        "timestampMs": 1771959269612,
+        "romLoaded": true,
+        "calibrated": true,
+        "frameCount": 1,
+        "llmStatus": "idle",
+        "lastEvent": "none",
+        "apiConnected": true,
+        "aiEnabled": true,
+        "currentSpeed": 4,
+        "adaptiveSpeedEnabled": true,
+        "hasError": false,
+        "errorMessage": null,
+        "mapGroup": 8,
+        "mapNumber": 2,
+        "inBattle": true,
+        "dialogueActive": false,
+        "playerName": "    êòLË",
+        "badges": 4
+      }
+    },
+    {
+      "timestampMs": 1771959269612,
+      "type": "action_start",
+      "payload": {
+        "index": 1,
+        "action": {
+          "type": "wait",
+          "frames": 180
+        }
+      }
+    }
+  ]
+}
