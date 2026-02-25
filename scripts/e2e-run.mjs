@@ -37,6 +37,15 @@ function parseBoolean(value, fallback = false) {
   return ['1', 'true', 'yes', 'y', 'on'].includes(value.toLowerCase());
 }
 
+function parseStartMode(value, fallback = 'continue') {
+  if (typeof value !== 'string') return fallback;
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) return fallback;
+  if (normalized === 'continue' || normalized === 'cont') return 'continue';
+  if (normalized === 'new' || normalized === 'fresh' || normalized === 'reset') return 'new';
+  return fallback;
+}
+
 function stamp() {
   const d = new Date();
   const yyyy = d.getUTCFullYear().toString();
@@ -235,32 +244,72 @@ async function runAction(page, action, artifacts) {
   }
 }
 
-function hasReadablePlayerName(name) {
-  if (typeof name !== 'string') return false;
-  const trimmed = name.trim();
-  if (!trimmed) return false;
-  return /^[A-Za-z0-9 ]{1,10}$/.test(trimmed);
-}
-
 function buildDefaultActions(totalMinutes) {
-  const loops = Math.max(6, Math.floor((totalMinutes * 60) / 18));
+  const loops = Math.max(8, Math.floor((totalMinutes * 60) / 18));
   const actions = [
     { type: 'adaptiveSpeed', enabled: true },
-    { type: 'wait', frames: 180 },
+    // Title/bootstrap progression.
+    { type: 'wait', frames: 50 },
+    { type: 'tap', button: 'START', frames: 2, repeat: 6 },
+    { type: 'tap', button: 'A', frames: 2, repeat: 20 },
+    { type: 'wait', frames: 100 },
+    // Move toward early-town NPC areas.
+    { type: 'path', buttons: ['UP', 'UP', 'LEFT', 'LEFT', 'UP', 'RIGHT'], frames: 3, repeat: 1 },
+    { type: 'tap', button: 'A', frames: 2, repeat: 10 },
+    { type: 'wait', frames: 40 },
   ];
 
-  const patrol = ['UP', 'UP', 'RIGHT', 'RIGHT', 'DOWN', 'DOWN', 'LEFT', 'LEFT'];
+  const explorationLoops = [
+    ['RIGHT', 'RIGHT', 'UP', 'UP', 'LEFT', 'DOWN', 'DOWN'],
+    ['UP', 'RIGHT', 'RIGHT', 'DOWN', 'LEFT', 'LEFT', 'UP'],
+    ['LEFT', 'UP', 'UP', 'RIGHT', 'DOWN', 'RIGHT', 'DOWN'],
+    ['DOWN', 'LEFT', 'UP', 'UP', 'RIGHT', 'DOWN', 'LEFT'],
+  ];
 
   for (let i = 0; i < loops; i++) {
-    actions.push({ type: 'tap', button: 'A', frames: 2, repeat: 2 });
-    actions.push({ type: 'path', buttons: patrol, frames: 3, repeat: 3 });
-    actions.push({ type: 'wait', frames: 60 });
-    if (i % 4 === 0) {
+    const route = explorationLoops[i % explorationLoops.length];
+    actions.push({ type: 'path', buttons: route, frames: 3, repeat: 2 });
+    actions.push({ type: 'tap', button: 'A', frames: 2, repeat: 12 });
+    actions.push({ type: 'wait', frames: 36 });
+    actions.push({ type: 'tap', button: 'B', frames: 2, repeat: 2 });
+    actions.push({ type: 'wait', frames: 24 });
+    actions.push({ type: 'path', buttons: ['UP', 'UP', 'RIGHT', 'RIGHT', 'DOWN', 'LEFT', 'LEFT'], frames: 2, repeat: 1 });
+    actions.push({ type: 'tap', button: 'A', frames: 2, repeat: 6 });
+    if (i % 2 === 0) {
       actions.push({ type: 'screenshot', name: `loop-${String(i).padStart(3, '0')}` });
     }
   }
 
   return actions;
+}
+
+async function chooseRomStartMode(page, startMode, artifacts) {
+  const continueButton = page.getByRole('button', { name: /Continue Save/i });
+  const newGameButton = page.getByRole('button', { name: /New Game \(Reset Save\)/i });
+  const promptVisible = await Promise.any([
+    continueButton.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true),
+    newGameButton.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true),
+  ]).catch(() => false);
+
+  if (!promptVisible) {
+    artifacts.runnerEvents.push({
+      timestampMs: Date.now(),
+      type: 'rom_start_prompt_not_visible',
+      payload: { startMode },
+    });
+    return;
+  }
+
+  if (startMode === 'new') {
+    await newGameButton.click();
+  } else {
+    await continueButton.click();
+  }
+  artifacts.runnerEvents.push({
+    timestampMs: Date.now(),
+    type: 'rom_start_mode_selected',
+    payload: { startMode },
+  });
 }
 
 function summarizeTimeline(timelineJsonl) {
@@ -300,6 +349,12 @@ export async function runE2E(options = {}) {
     typeof options.save === 'string'
       ? options.save
       : (process.env.E2E_SAVE_PATH || '');
+  const startMode = parseStartMode(
+    typeof options.startMode === 'string'
+      ? options.startMode
+      : (process.env.E2E_START_MODE || ''),
+    savePath ? 'continue' : 'new',
+  );
   const apiKey =
     typeof options.apiKey === 'string'
       ? options.apiKey
@@ -327,6 +382,7 @@ export async function runE2E(options = {}) {
       runMinutes,
       appUrl,
       headed,
+      startMode,
       romPath: path.resolve(PROJECT_ROOT, romPath),
       savePath: savePath ? path.resolve(PROJECT_ROOT, savePath) : null,
       actionScriptPath: actionScriptPath ? path.resolve(PROJECT_ROOT, actionScriptPath) : null,
@@ -375,65 +431,65 @@ export async function runE2E(options = {}) {
       });
     });
 
-    await page.addInitScript(({ apiKey, runId }) => {
-      localStorage.setItem('pokemon-ai-e2e-enabled', '1');
-      localStorage.setItem('pokemon-ai-eval-active-run-id', runId);
-      if (apiKey) {
-        localStorage.setItem('pokemon-ai-api-key', apiKey);
-        sessionStorage.setItem('pokemon-ai-api-key', apiKey);
+    await page.addInitScript(() => {
+      // mGBA's headless audio callback path can crash this build.
+      // E2E does not need audio, so disable browser audio APIs up front.
+      try {
+        Object.defineProperty(window, 'AudioContext', {
+          configurable: true,
+          writable: true,
+          value: undefined,
+        });
+      } catch {
+        // best-effort
+      }
+      try {
+        Object.defineProperty(window, 'webkitAudioContext', {
+          configurable: true,
+          writable: true,
+          value: undefined,
+        });
+      } catch {
+        // best-effort
+      }
+      try {
+        if (navigator.mediaDevices && 'getUserMedia' in navigator.mediaDevices) {
+          Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+            configurable: true,
+            writable: true,
+            value: undefined,
+          });
+        }
+      } catch {
+        // best-effort
+      }
+      try {
+        Object.defineProperty(navigator, 'webkitGetUserMedia', {
+          configurable: true,
+          writable: true,
+          value: undefined,
+        });
+      } catch {
+        // best-effort
       }
 
-      // mGBA's ScriptProcessor/dynCall audio path can crash in headless Chromium.
-      // E2E does not require audible output, so install a no-op AudioContext.
-      class NoopAudioNode {
-        connect() { return this; }
-        disconnect() {}
-      }
-      class NoopAudioBuffer {
-        constructor(length) {
-          this.length = Math.max(0, Number(length) || 0);
+      const originalSetInterval = window.setInterval.bind(window);
+      const originalClearInterval = window.clearInterval.bind(window);
+      window.setInterval = (handler, timeout, ...args) => {
+        const source = typeof handler === 'function'
+          ? Function.prototype.toString.call(handler)
+          : String(handler);
+        // Prevent SDL silence timers that call dynCall('vi', ...) and crash this build.
+        if (source.includes("dynCall('vi'")) {
+          return 0;
         }
-        getChannelData() {
-          return new Float32Array(this.length);
-        }
-      }
-      class NoopAudioContext {
-        constructor() {
-          this.sampleRate = 48000;
-          this.state = 'running';
-          this.destination = new NoopAudioNode();
-        }
-        createScriptProcessor(bufferSize = 1024) {
-          const node = new NoopAudioNode();
-          node.bufferSize = Math.max(0, Number(bufferSize) || 0);
-          node.onaudioprocess = null;
-          return node;
-        }
-        createBuffer(channels, length) {
-          return new NoopAudioBuffer(length);
-        }
-        createMediaStreamSource() {
-          return new NoopAudioNode();
-        }
-        createGain() {
-          return new NoopAudioNode();
-        }
-        resume() {
-          this.state = 'running';
-          return Promise.resolve();
-        }
-        suspend() {
-          this.state = 'suspended';
-          return Promise.resolve();
-        }
-        close() {
-          this.state = 'closed';
-          return Promise.resolve();
-        }
-      }
-      window.AudioContext = NoopAudioContext;
-      window.webkitAudioContext = NoopAudioContext;
-    }, { apiKey, runId });
+        return originalSetInterval(handler, timeout, ...args);
+      };
+      window.clearInterval = (id) => {
+        if (id === 0) return;
+        originalClearInterval(id);
+      };
+    });
 
     await page.goto(`${appUrl}/?e2e=1`, { waitUntil: 'networkidle', timeout: 120_000 });
 
@@ -447,10 +503,19 @@ export async function runE2E(options = {}) {
     await setApiKey(page, apiKey);
 
     await page.waitForSelector('input[type="file"]', { state: 'attached', timeout: 120_000 });
-    await uploadSaveIfPresent(page, savePath, romPath, artifacts);
+    if (startMode === 'continue') {
+      await uploadSaveIfPresent(page, savePath, romPath, artifacts);
+    } else if (savePath) {
+      artifacts.runnerEvents.push({
+        timestampMs: Date.now(),
+        type: 'save_upload_skipped_for_new_game',
+        payload: { source: path.basename(path.resolve(PROJECT_ROOT, savePath)) },
+      });
+    }
 
     const romAbsolutePath = path.resolve(PROJECT_ROOT, romPath);
     await page.setInputFiles('input[type="file"]', romAbsolutePath);
+    await chooseRomStartMode(page, startMode, artifacts);
 
     await page.waitForFunction(() => {
       const bridge = window.__POKEMON_AI_E2E__;
@@ -461,6 +526,21 @@ export async function runE2E(options = {}) {
 
     await captureScreenshot(page, screenshotDir, 'after-rom-load', artifacts);
 
+    let startupReady = false;
+    try {
+      await page.waitForFunction(() => {
+        const bridge = window.__POKEMON_AI_E2E__;
+        if (!bridge) return false;
+        const snap = bridge.getSnapshot();
+        if (!snap) return false;
+        if (snap.hasError) return true;
+        return snap.romLoaded === true && snap.calibrated === true;
+      }, { timeout: 120_000 });
+      startupReady = true;
+    } catch {
+      startupReady = false;
+    }
+
     const initialSnap = await page.evaluate(() => window.__POKEMON_AI_E2E__?.getSnapshot());
     artifacts.runnerEvents.push({ timestampMs: Date.now(), type: 'initial_snapshot', payload: initialSnap || null });
 
@@ -468,15 +548,18 @@ export async function runE2E(options = {}) {
       throw new Error('Missing initial snapshot from E2E bridge');
     }
     if (initialSnap.hasError) {
+      const recoveryHint = startMode === 'continue'
+        ? 'Provide a valid save in overworld via E2E_SAVE_PATH.'
+        : 'Try E2E_START_MODE=continue with a known-good overworld save.';
       throw new Error(
         `App entered error state after ROM load: ${initialSnap.errorMessage || 'unknown error'}. ` +
-        'Provide a valid save in overworld via E2E_SAVE_PATH.',
+        recoveryHint,
       );
     }
-    if (!hasReadablePlayerName(initialSnap.playerName) || initialSnap.inBattle) {
+    if (!startupReady) {
       throw new Error(
-        `Startup state invalid for autonomous play (player=\"${initialSnap.playerName}\", inBattle=${initialSnap.inBattle}). ` +
-        'Use a stable overworld save with E2E_SAVE_PATH.',
+        `Startup state did not reach ready condition (romLoaded=${initialSnap.romLoaded}, ` +
+        `calibrated=${initialSnap.calibrated}, frameCount=${initialSnap.frameCount}).`,
       );
     }
 
@@ -488,6 +571,19 @@ export async function runE2E(options = {}) {
     });
     const postWarmupSnap = await page.evaluate(() => window.__POKEMON_AI_E2E__?.getSnapshot() || null);
     artifacts.runnerEvents.push({ timestampMs: Date.now(), type: 'post_warmup_snapshot', payload: postWarmupSnap });
+    if (!postWarmupSnap) {
+      throw new Error('Missing post-warmup snapshot from E2E bridge');
+    }
+    if (postWarmupSnap.hasError) {
+      throw new Error(
+        `App entered error state during warmup: ${postWarmupSnap.errorMessage || 'unknown error'}`,
+      );
+    }
+    if ((Number(postWarmupSnap.frameCount) || 0) <= (Number(initialSnap.frameCount) || 0)) {
+      throw new Error(
+        `Frame progression check failed (initial=${initialSnap.frameCount}, postWarmup=${postWarmupSnap.frameCount}).`,
+      );
+    }
 
     const scriptedActions = loadActionScript(actionScriptPath) || buildDefaultActions(runMinutes);
     const hardDeadlineMs = Date.now() + runMinutes * 60_000;

@@ -1,0 +1,13 @@
+[
+  { "type": "adaptiveSpeed", "enabled": true },
+  { "type": "wait", "frames": 60 },
+  { "type": "path", "buttons": ["RIGHT"], "frames": 3, "repeat": 20 },
+  { "type": "path", "buttons": ["UP"], "frames": 3, "repeat": 3 },
+  { "type": "tap", "button": "UP", "frames": 2, "repeat": 4 },
+  { "type": "tap", "button": "A", "frames": 2, "repeat": 20 },
+  { "type": "wait", "frames": 120 },
+  { "type": "tap", "button": "UP", "frames": 2, "repeat": 4 },
+  { "type": "tap", "button": "A", "frames": 2, "repeat": 20 },
+  { "type": "wait", "frames": 120 },
+  { "type": "screenshot", "name": "npc-focus-final" }
+]

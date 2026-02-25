@@ -1,0 +1,19 @@
+[
+  { "type": "adaptiveSpeed", "enabled": true },
+  { "type": "wait", "frames": 120 },
+
+  { "type": "path", "buttons": ["RIGHT"], "frames": 3, "repeat": 18 },
+  { "type": "path", "buttons": ["UP"], "frames": 3, "repeat": 6 },
+  { "type": "tap", "button": "A", "frames": 2, "repeat": 12 },
+  { "type": "wait", "frames": 90 },
+
+  { "type": "path", "buttons": ["LEFT"], "frames": 3, "repeat": 8 },
+  { "type": "path", "buttons": ["UP"], "frames": 3, "repeat": 4 },
+  { "type": "tap", "button": "A", "frames": 2, "repeat": 10 },
+  { "type": "wait", "frames": 90 },
+
+  { "type": "path", "buttons": ["RIGHT", "RIGHT", "DOWN", "DOWN", "LEFT", "LEFT", "UP", "UP"], "frames": 3, "repeat": 4 },
+  { "type": "tap", "button": "A", "frames": 2, "repeat": 20 },
+  { "type": "wait", "frames": 120 },
+  { "type": "screenshot", "name": "dialogue-hunt-final" }
+]

@@ -1,0 +1,150 @@
+{
+  "runId": "20260224-191542-0ef05d",
+  "failedAt": "2026-02-24T19:15:46.531Z",
+  "message": "App entered error state after ROM load: Memory mapping check failed: game state is incoherent (empty name/map 0/0). Reload ROM and ensure Emerald US v1.0 save is in overworld.. Provide a valid save in overworld via E2E_SAVE_PATH.",
+  "stack": "Error: App entered error state after ROM load: Memory mapping check failed: game state is incoherent (empty name/map 0/0). Reload ROM and ensure Emerald US v1.0 save is in overworld.. Provide a valid save in overworld via E2E_SAVE_PATH.\n    at runE2E (file:///Users/vishaltandale/ProjectsDev/pokemon-ai/scripts/e2e-run.mjs:488:13)",
+  "console": [
+    {
+      "timestampMs": 1771960543443,
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "timestampMs": 1771960543447,
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "timestampMs": 1771960543468,
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "timestampMs": 1771960543658,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771960543659,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771960544451,
+      "type": "log",
+      "text": "[Pokemon AI] ROM written to VFS: /data/games/Pokemon - Emerald Version (USA, Europe)1.gba (16777216 bytes)"
+    },
+    {
+      "timestampMs": 1771960544467,
+      "type": "log",
+      "text": "[Pokemon AI] loadGame result: true"
+    },
+    {
+      "timestampMs": 1771960544467,
+      "type": "log",
+      "text": "[Pokemon AI] Active save path: /data/saves/Pokemon - Emerald Version (USA, Europe)1.sav exists= true"
+    },
+    {
+      "timestampMs": 1771960544467,
+      "type": "log",
+      "text": "[Pokemon AI] ROM loaded: Pokemon - Emerald Version (USA, Europe)1.gba"
+    },
+    {
+      "timestampMs": 1771960544468,
+      "type": "log",
+      "text": "[MemoryReader] ROM found: heapSize=268435456, romOffset=-133795751"
+    },
+    {
+      "timestampMs": 1771960544468,
+      "type": "log",
+      "text": "[MemoryReader] single-offset rejected: saveblock pointer addresses out of bounds"
+    },
+    {
+      "timestampMs": 1771960544468,
+      "type": "log",
+      "text": "[MemoryReader] Single-offset mapping failed validation, scanning per-region..."
+    },
+    {
+      "timestampMs": 1771960544469,
+      "type": "log",
+      "text": "[MemoryReader] IWRAM offset: -48879616"
+    },
+    {
+      "timestampMs": 1771960544509,
+      "type": "log",
+      "text": "[MemoryReader] EWRAM offset: -29552640"
+    },
+    {
+      "timestampMs": 1771960544509,
+      "type": "log",
+      "text": "[MemoryReader] Calibration success (score=11)"
+    },
+    {
+      "timestampMs": 1771960544509,
+      "type": "log",
+      "text": "[Pokemon AI] Memory reader calibrated"
+    },
+    {
+      "timestampMs": 1771960544509,
+      "type": "log",
+      "text": "[Pokemon AI] Memory offsets: {romOffset: -133795751, ewramOffset: -29552640, iwramOffset: -48879616}"
+    },
+    {
+      "timestampMs": 1771960544546,
+      "type": "error",
+      "text": "worker sent an error! http://127.0.0.1:4173/node_modules/@thenick775/mgba-wasm/dist/mgba.js?worker_file&type=module:931: Uncaught RuntimeError: function signature mismatch"
+    }
+  ],
+  "pageErrors": [
+    {
+      "timestampMs": 1771960544546,
+      "message": "ErrorEvent"
+    },
+    {
+      "timestampMs": 1771960544546,
+      "message": "function signature mismatch"
+    }
+  ],
+  "runnerEvents": [
+    {
+      "timestampMs": 1771960542786,
+      "type": "dev_server_started",
+      "payload": {
+        "appUrl": "http://127.0.0.1:4173"
+      }
+    },
+    {
+      "timestampMs": 1771960544437,
+      "type": "save_uploaded",
+      "payload": {
+        "source": "emerald-overworld-seed.sav",
+        "uploadedAs": "Pokemon - Emerald Version (USA, Europe)1.sav",
+        "bytes": 131072
+      }
+    },
+    {
+      "timestampMs": 1771960546531,
+      "type": "initial_snapshot",
+      "payload": {
+        "timestampMs": 1771960546530,
+        "romLoaded": true,
+        "calibrated": true,
+        "frameCount": 0,
+        "llmStatus": "idle",
+        "lastEvent": "none",
+        "apiConnected": false,
+        "aiEnabled": true,
+        "currentSpeed": 1,
+        "adaptiveSpeedEnabled": true,
+        "hasError": true,
+        "errorMessage": "Memory mapping check failed: game state is incoherent (empty name/map 0/0). Reload ROM and ensure Emerald US v1.0 save is in overworld.",
+        "mapGroup": 0,
+        "mapNumber": 0,
+        "inBattle": false,
+        "dialogueActive": false,
+        "playerName": "",
+        "badges": 0
+      }
+    }
+  ]
+}

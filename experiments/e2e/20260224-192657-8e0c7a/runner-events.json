@@ -1,0 +1,227 @@
+[
+  {
+    "timestampMs": 1771961217473,
+    "type": "dev_server_started",
+    "payload": {
+      "appUrl": "http://127.0.0.1:4173"
+    }
+  },
+  {
+    "timestampMs": 1771961219522,
+    "type": "save_uploaded",
+    "payload": {
+      "source": "emerald-overworld-seed.sav",
+      "uploadedAs": "Pokemon - Emerald Version (USA, Europe)1.sav",
+      "bytes": 131072
+    }
+  },
+  {
+    "timestampMs": 1771961219622,
+    "type": "initial_snapshot",
+    "payload": {
+      "timestampMs": 1771961219622,
+      "romLoaded": true,
+      "calibrated": true,
+      "frameCount": 0,
+      "llmStatus": "idle",
+      "lastEvent": "none",
+      "apiConnected": false,
+      "aiEnabled": true,
+      "currentSpeed": 1,
+      "adaptiveSpeedEnabled": true,
+      "hasError": false,
+      "errorMessage": null,
+      "mapGroup": 0,
+      "mapNumber": 0,
+      "inBattle": false,
+      "dialogueActive": false,
+      "playerName": "",
+      "badges": 0
+    }
+  },
+  {
+    "timestampMs": 1771961221798,
+    "type": "post_warmup_snapshot",
+    "payload": {
+      "timestampMs": 1771961221797,
+      "romLoaded": true,
+      "calibrated": true,
+      "frameCount": 12,
+      "llmStatus": "idle",
+      "lastEvent": "none",
+      "apiConnected": true,
+      "aiEnabled": true,
+      "currentSpeed": 1,
+      "adaptiveSpeedEnabled": true,
+      "hasError": false,
+      "errorMessage": null,
+      "mapGroup": 8,
+      "mapNumber": 2,
+      "inBattle": true,
+      "dialogueActive": false,
+      "playerName": "    êòLË",
+      "badges": 4
+    }
+  },
+  {
+    "timestampMs": 1771961221799,
+    "type": "action_start",
+    "payload": {
+      "index": 0,
+      "action": {
+        "type": "adaptiveSpeed",
+        "enabled": true
+      }
+    }
+  },
+  {
+    "timestampMs": 1771961221802,
+    "type": "checkpoint",
+    "payload": {
+      "timestampMs": 1771961221802,
+      "romLoaded": true,
+      "calibrated": true,
+      "frameCount": 12,
+      "llmStatus": "idle",
+      "lastEvent": "none",
+      "apiConnected": true,
+      "aiEnabled": true,
+      "currentSpeed": 4,
+      "adaptiveSpeedEnabled": true,
+      "hasError": false,
+      "errorMessage": null,
+      "mapGroup": 8,
+      "mapNumber": 2,
+      "inBattle": true,
+      "dialogueActive": false,
+      "playerName": "    êòLË",
+      "badges": 4
+    }
+  },
+  {
+    "timestampMs": 1771961221802,
+    "type": "action_start",
+    "payload": {
+      "index": 1,
+      "action": {
+        "type": "wait",
+        "frames": 60
+      }
+    }
+  },
+  {
+    "timestampMs": 1771961222057,
+    "type": "action_start",
+    "payload": {
+      "index": 2,
+      "action": {
+        "type": "path",
+        "buttons": [
+          "RIGHT"
+        ],
+        "frames": 3,
+        "repeat": 20
+      }
+    }
+  },
+  {
+    "timestampMs": 1771961222414,
+    "type": "action_start",
+    "payload": {
+      "index": 3,
+      "action": {
+        "type": "path",
+        "buttons": [
+          "UP"
+        ],
+        "frames": 3,
+        "repeat": 3
+      }
+    }
+  },
+  {
+    "timestampMs": 1771961222470,
+    "type": "action_start",
+    "payload": {
+      "index": 4,
+      "action": {
+        "type": "tap",
+        "button": "UP",
+        "frames": 2,
+        "repeat": 4
+      }
+    }
+  },
+  {
+    "timestampMs": 1771961222541,
+    "type": "action_start",
+    "payload": {
+      "index": 5,
+      "action": {
+        "type": "tap",
+        "button": "A",
+        "frames": 2,
+        "repeat": 20
+      }
+    }
+  },
+  {
+    "timestampMs": 1771961222893,
+    "type": "action_start",
+    "payload": {
+      "index": 6,
+      "action": {
+        "type": "wait",
+        "frames": 120
+      }
+    }
+  },
+  {
+    "timestampMs": 1771961223400,
+    "type": "action_start",
+    "payload": {
+      "index": 7,
+      "action": {
+        "type": "tap",
+        "button": "UP",
+        "frames": 2,
+        "repeat": 4
+      }
+    }
+  },
+  {
+    "timestampMs": 1771961223475,
+    "type": "action_start",
+    "payload": {
+      "index": 8,
+      "action": {
+        "type": "tap",
+        "button": "A",
+        "frames": 2,
+        "repeat": 20
+      }
+    }
+  },
+  {
+    "timestampMs": 1771961223829,
+    "type": "action_start",
+    "payload": {
+      "index": 9,
+      "action": {
+        "type": "wait",
+        "frames": 120
+      }
+    }
+  },
+  {
+    "timestampMs": 1771961224330,
+    "type": "action_start",
+    "payload": {
+      "index": 10,
+      "action": {
+        "type": "screenshot",
+        "name": "npc-focus-final"
+      }
+    }
+  }
+]

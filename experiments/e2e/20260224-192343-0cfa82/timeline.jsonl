@@ -1,0 +1,19 @@
+{"timestampMs":1771961025421,"type":"run_id_set","payload":{"runId":"20260224-192343-0cfa82"}}
+{"timestampMs":1771961025422,"type":"api_key_set_by_e2e"}
+{"timestampMs":1771961025670,"type":"save_uploaded","payload":{"fileName":"Pokemon - Emerald Version (USA, Europe)1.sav","bytes":131072}}
+{"timestampMs":1771961025675,"type":"rom_load_started","payload":{"name":"Pokemon - Emerald Version (USA, Europe)1.gba","size":16777216}}
+{"timestampMs":1771961025702,"type":"rom_loaded","payload":{"name":"Pokemon - Emerald Version (USA, Europe)1.gba"}}
+{"timestampMs":1771961025726,"type":"memory_calibrated","payload":{"romOffset":-133793295,"ewramOffset":-29552640,"iwramOffset":-48879616}}
+{"timestampMs":1771961025730,"type":"e2e_bridge_ready","payload":{"timestampMs":1771961025730,"romLoaded":true,"calibrated":true,"frameCount":0,"llmStatus":"idle","lastEvent":"none","apiConnected":false,"aiEnabled":true,"currentSpeed":1,"adaptiveSpeedEnabled":true,"hasError":false,"errorMessage":null,"mapGroup":0,"mapNumber":0,"inBattle":false,"dialogueActive":false,"playerName":"","badges":0}}
+{"timestampMs":1771961027746,"type":"startup_state_incoherent"}
+{"timestampMs":1771961027746,"type":"api_key_valid"}
+{"timestampMs":1771961027747,"type":"ai_engine_constructed"}
+{"timestampMs":1771961027747,"type":"frame_callback_registering"}
+{"timestampMs":1771961027753,"type":"frame_callback_registered"}
+{"timestampMs":1771961027753,"type":"emulator_resuming"}
+{"timestampMs":1771961027760,"type":"emulator_resumed"}
+{"timestampMs":1771961027760,"type":"ai_engine_started"}
+{"timestampMs":1771961027763,"type":"battle_entered"}
+{"timestampMs":1771961027763,"type":"battle_event","payload":{"type":"battle_started"}}
+{"timestampMs":1771961027955,"type":"speed_changed","payload":{"target":4,"adaptive":true}}
+{"timestampMs":1771961027955,"type":"adaptive_speed_toggled","payload":{"enabled":true}}

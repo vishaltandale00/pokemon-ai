@@ -1,0 +1,60 @@
+{
+  "runId": "20260224-221121-b3ec9b",
+  "completedAt": "2026-02-24T22:11:39.872Z",
+  "runMinutes": 5,
+  "finalSnapshot": {
+    "timestampMs": 1771971099871,
+    "romLoaded": true,
+    "calibrated": true,
+    "frameCount": 3194,
+    "llmStatus": "idle",
+    "lastEvent": "none",
+    "apiConnected": true,
+    "aiEnabled": true,
+    "currentSpeed": 4,
+    "adaptiveSpeedEnabled": true,
+    "hasError": false,
+    "errorMessage": null,
+    "mapGroup": 8,
+    "mapNumber": 2,
+    "inBattle": true,
+    "dialogueActive": false,
+    "playerName": "    êòLË",
+    "badges": 4
+  },
+  "timelineSummary": {
+    "totalEvents": 19,
+    "counts": {
+      "run_id_set": 1,
+      "api_key_set_by_e2e": 1,
+      "save_uploaded": 1,
+      "rom_load_started": 1,
+      "rom_loaded": 1,
+      "memory_calibrated": 1,
+      "e2e_bridge_ready": 1,
+      "startup_state_incoherent": 1,
+      "api_key_valid": 1,
+      "ai_engine_constructed": 1,
+      "frame_callback_registering": 1,
+      "frame_callback_registered": 1,
+      "emulator_resuming": 1,
+      "emulator_resumed": 1,
+      "ai_engine_started": 1,
+      "battle_entered": 1,
+      "battle_event": 1,
+      "speed_changed": 1,
+      "adaptive_speed_toggled": 1
+    }
+  },
+  "dialogueTraceCount": 0,
+  "screenshots": [
+    "after-rom-load.png",
+    "loop-000.png",
+    "loop-004.png",
+    "loop-008.png",
+    "loop-012.png",
+    "final.png"
+  ],
+  "pageErrorCount": 0,
+  "consoleErrorCount": 0
+}

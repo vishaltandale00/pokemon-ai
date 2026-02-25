@@ -1,6 +1,14 @@
 import type { mGBAEmulator } from '@thenick775/mgba-wasm';
 
 export type EmulatorModule = mGBAEmulator;
+export type RomStartMode = 'continue' | 'new';
+export interface LoadRomOptions {
+  mode?: RomStartMode;
+}
+
+export interface ClearRomProgressOptions {
+  includeStates?: boolean;
+}
 
 let moduleInstance: EmulatorModule | null = null;
 let moduleInitPromise: Promise<EmulatorModule> | null = null;
@@ -125,10 +133,73 @@ export function getEmulator(): EmulatorModule | null {
   return moduleInstance;
 }
 
+export function getRomBaseName(fileName: string): string {
+  const trimmed = fileName.trim();
+  if (!trimmed) return 'game';
+  const normalized = trimmed.replace(/\\/g, '/');
+  const leaf = normalized.split('/').pop() || normalized;
+  const dot = leaf.lastIndexOf('.');
+  if (dot <= 0) return leaf;
+  return leaf.slice(0, dot);
+}
+
+export function getRomSavePath(fileName: string): string {
+  return `/data/saves/${getRomBaseName(fileName)}.sav`;
+}
+
+export function getRomAutoSavePath(fileName: string): string {
+  return `/autosave/${getRomBaseName(fileName)}_auto.ss`;
+}
+
+function removeFileIfPresent(module: EmulatorModule, filePath: string): void {
+  try {
+    if (!module.FS.analyzePath(filePath).exists) return;
+    module.FS.unlink(filePath);
+  } catch {
+    // best-effort cleanup only
+  }
+}
+
+export async function clearRomProgress(
+  module: EmulatorModule,
+  romFileName: string,
+  options: ClearRomProgressOptions = {},
+): Promise<void> {
+  const includeStates = options.includeStates === true;
+  const romBase = getRomBaseName(romFileName);
+
+  removeFileIfPresent(module, getRomSavePath(romFileName));
+  removeFileIfPresent(module, getRomAutoSavePath(romFileName));
+
+  if (includeStates) {
+    try {
+      const entries = module.FS.readdir('/data/states');
+      for (const entry of entries) {
+        if (entry === '.' || entry === '..') continue;
+        if (!entry.startsWith(romBase)) continue;
+        removeFileIfPresent(module, `/data/states/${entry}`);
+      }
+    } catch {
+      // best-effort cleanup only
+    }
+  }
+
+  try {
+    await module.FSSync();
+  } catch {
+    // Persistence sync can fail in browsers with disabled IDBFS.
+  }
+}
+
 /**
  * Load a ROM file into the emulator.
  */
-export async function loadRom(module: EmulatorModule, file: File): Promise<boolean> {
+export async function loadRom(
+  module: EmulatorModule,
+  file: File,
+  options: LoadRomOptions = {},
+): Promise<boolean> {
+  const mode: RomStartMode = options.mode ?? 'continue';
   const romPath = `/data/games/${file.name}`;
 
   // Upload the ROM file to the virtual filesystem
@@ -147,12 +218,25 @@ export async function loadRom(module: EmulatorModule, file: File): Promise<boole
     // Directory may already exist — that's fine
   }
 
+  if (mode === 'new') {
+    await clearRomProgress(module, file.name, { includeStates: false });
+  }
+
   module.FS.writeFile(romPath, data);
   console.log(`[Pokemon AI] ROM written to VFS: ${romPath} (${data.length} bytes)`);
 
   // Load the game — loadGame may return boolean or void depending on version
   const result = module.loadGame(romPath);
   console.log(`[Pokemon AI] loadGame result:`, result);
+  try {
+    const activeSavePath = (module as unknown as { saveName?: string }).saveName;
+    const saveExists = activeSavePath
+      ? module.FS.analyzePath(activeSavePath).exists
+      : false;
+    console.log('[Pokemon AI] Active save path:', activeSavePath ?? '<none>', 'exists=', saveExists);
+  } catch {
+    // best-effort diagnostics only
+  }
   return result !== false;
 }
 

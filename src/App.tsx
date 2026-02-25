@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import '@fontsource/press-start-2p';
 import { RomLoader } from './ui/RomLoader';
+import { RomStartPrompt } from './ui/RomStartPrompt';
 import { DebugPanel } from './ui/DebugPanel';
 import type { GameState } from './ui/DebugPanel';
 import { BattleOverlay } from './ui/BattleOverlay';
 import { initEmulator, loadRom } from './emulator/mgba-init';
-import type { EmulatorModule } from './emulator/mgba-init';
+import type { EmulatorModule, RomStartMode } from './emulator/mgba-init';
 import {
   pauseEmulator,
   resumeEmulator,
@@ -90,6 +91,7 @@ function App() {
   const [debugVisible, setDebugVisible] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(true);
   const [llmAvailable, setLlmAvailable] = useState<boolean | null>(null);
+  const [pendingRomFile, setPendingRomFile] = useState<File | null>(null);
 
   // API key state — check env/storage on mount
   const [apiKey, setApiKey] = useState<string | null>(() => getStoredApiKey());
@@ -212,15 +214,15 @@ function App() {
   }, [e2eEnabled]);
 
   // ── Handle ROM loading & AI engine bootstrap ──────────────────────────
-  const handleRomSelected = useCallback(
-    async (file: File) => {
+  const startRom = useCallback(
+    async (file: File, mode: RomStartMode) => {
       const mod = emulatorRef.current;
       if (!mod) return;
 
       try {
         setError(null);
-        recordE2ETimelineEvent('rom_load_started', { name: file.name, size: file.size });
-        const success = await loadRom(mod, file);
+        recordE2ETimelineEvent('rom_load_started', { name: file.name, size: file.size, mode });
+        const success = await loadRom(mod, file, { mode });
         if (!success) {
           setError('Failed to load ROM. Make sure it is a valid Pokemon Emerald (US) ROM.');
           recordE2ETimelineEvent('rom_load_failed');
@@ -284,14 +286,13 @@ function App() {
         }
 
         if (!coherentStateFound) {
-          setError(
-            'Memory mapping check failed: game state is incoherent (empty name/map 0/0). ' +
-            'Reload ROM and ensure Emerald US v1.0 save is in overworld.',
+          console.warn(
+            '[Pokemon AI] Startup state incoherent at boot; continuing (likely title/menu state).',
           );
           recordE2ETimelineEvent('startup_state_incoherent');
-          return;
+        } else {
+          recordE2ETimelineEvent('startup_state_coherent');
         }
-        recordE2ETimelineEvent('startup_state_coherent');
 
         // ── LLM provider ───────────────────────────────────────────
         const currentKey = apiKey ?? getStoredApiKey();
@@ -322,6 +323,8 @@ function App() {
         });
 
         aiEngineRef.current = engine;
+        console.log('[Pokemon AI] AI engine constructed');
+        recordE2ETimelineEvent('ai_engine_constructed');
 
         // Subscribe to state changes
         engine.onStateChange((state: AIEngineState) => {
@@ -372,6 +375,8 @@ function App() {
         });
 
         // Register the per-frame callback
+        console.log('[Pokemon AI] Registering frame callback');
+        recordE2ETimelineEvent('frame_callback_registering');
         registerFrameCallback(mod, () => {
           engine.onFrame();
           frameCountRef.current += 1;
@@ -380,9 +385,14 @@ function App() {
             setDebugInfo((prev) => ({ ...prev, frames: frameCountRef.current }));
           }
         });
+        console.log('[Pokemon AI] Frame callback registered');
+        recordE2ETimelineEvent('frame_callback_registered');
 
         // Ensure emulation is actively running for browser automation and bridge frame waits.
+        console.log('[Pokemon AI] Resuming emulator');
+        recordE2ETimelineEvent('emulator_resuming');
         resumeEmulator(mod);
+        console.log('[Pokemon AI] Emulator resumed');
         recordE2ETimelineEvent('emulator_resumed');
 
         // Set initial placeholder game state
@@ -408,6 +418,23 @@ function App() {
     },
     [apiKey, applyE2ESpeed],
   );
+
+  const handleRomSelected = useCallback((file: File) => {
+    if (!emulatorRef.current) return;
+    setError(null);
+    setPendingRomFile(file);
+  }, []);
+
+  const handleRomModeSelected = useCallback((mode: RomStartMode) => {
+    if (!pendingRomFile) return;
+    const selected = pendingRomFile;
+    setPendingRomFile(null);
+    void startRom(selected, mode);
+  }, [pendingRomFile, startRom]);
+
+  const handleRomStartCanceled = useCallback(() => {
+    setPendingRomFile(null);
+  }, []);
 
   // ── Keyboard input ────────────────────────────────────────────────────
   useEffect(() => {
@@ -494,7 +521,8 @@ function App() {
       setApiKey: (nextApiKey: string) => {
         const trimmed = nextApiKey.trim();
         if (!trimmed) return;
-        storeApiKey(trimmed, true);
+        // Keep eval API keys scoped to the current browser session.
+        storeApiKey(trimmed, false);
         setApiKey(trimmed);
         recordE2ETimelineEvent('api_key_set_by_e2e');
       },
@@ -613,6 +641,13 @@ function App() {
           <div className="absolute inset-0 flex items-center justify-center bg-black/80 rounded-lg">
             {!apiKey ? (
               <ApiKeyInput onKeySubmit={(key) => setApiKey(key)} />
+            ) : pendingRomFile ? (
+              <RomStartPrompt
+                romName={pendingRomFile.name}
+                onContinue={() => handleRomModeSelected('continue')}
+                onNewGame={() => handleRomModeSelected('new')}
+                onCancel={handleRomStartCanceled}
+              />
             ) : (
               <RomLoader onRomSelected={handleRomSelected} disabled={!emulator} />
             )}

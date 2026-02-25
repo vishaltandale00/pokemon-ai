@@ -1,0 +1,471 @@
+[
+  {
+    "timestampMs": 1771960918738,
+    "type": "dev_server_started",
+    "payload": {
+      "appUrl": "http://127.0.0.1:4173"
+    }
+  },
+  {
+    "timestampMs": 1771960921119,
+    "type": "save_uploaded",
+    "payload": {
+      "source": "emerald-overworld-seed.sav",
+      "uploadedAs": "Pokemon - Emerald Version (USA, Europe)1.sav",
+      "bytes": 131072
+    }
+  },
+  {
+    "timestampMs": 1771960921240,
+    "type": "initial_snapshot",
+    "payload": {
+      "timestampMs": 1771960921240,
+      "romLoaded": true,
+      "calibrated": true,
+      "frameCount": 0,
+      "llmStatus": "idle",
+      "lastEvent": "none",
+      "apiConnected": false,
+      "aiEnabled": true,
+      "currentSpeed": 1,
+      "adaptiveSpeedEnabled": true,
+      "hasError": false,
+      "errorMessage": null,
+      "mapGroup": 0,
+      "mapNumber": 0,
+      "inBattle": false,
+      "dialogueActive": false,
+      "playerName": "",
+      "badges": 0
+    }
+  },
+  {
+    "timestampMs": 1771960923425,
+    "type": "post_warmup_snapshot",
+    "payload": {
+      "timestampMs": 1771960923424,
+      "romLoaded": true,
+      "calibrated": true,
+      "frameCount": 12,
+      "llmStatus": "idle",
+      "lastEvent": "none",
+      "apiConnected": true,
+      "aiEnabled": true,
+      "currentSpeed": 1,
+      "adaptiveSpeedEnabled": true,
+      "hasError": false,
+      "errorMessage": null,
+      "mapGroup": 8,
+      "mapNumber": 2,
+      "inBattle": true,
+      "dialogueActive": false,
+      "playerName": "    êòLË",
+      "badges": 4
+    }
+  },
+  {
+    "timestampMs": 1771960923425,
+    "type": "action_start",
+    "payload": {
+      "index": 0,
+      "action": {
+        "type": "adaptiveSpeed",
+        "enabled": true
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960923428,
+    "type": "checkpoint",
+    "payload": {
+      "timestampMs": 1771960923428,
+      "romLoaded": true,
+      "calibrated": true,
+      "frameCount": 13,
+      "llmStatus": "idle",
+      "lastEvent": "none",
+      "apiConnected": true,
+      "aiEnabled": true,
+      "currentSpeed": 4,
+      "adaptiveSpeedEnabled": true,
+      "hasError": false,
+      "errorMessage": null,
+      "mapGroup": 8,
+      "mapNumber": 2,
+      "inBattle": true,
+      "dialogueActive": false,
+      "playerName": "    êòLË",
+      "badges": 4
+    }
+  },
+  {
+    "timestampMs": 1771960923428,
+    "type": "action_start",
+    "payload": {
+      "index": 1,
+      "action": {
+        "type": "wait",
+        "frames": 60
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960923683,
+    "type": "action_start",
+    "payload": {
+      "index": 2,
+      "action": {
+        "type": "tap",
+        "button": "START",
+        "frames": 2,
+        "repeat": 4
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960923755,
+    "type": "action_start",
+    "payload": {
+      "index": 3,
+      "action": {
+        "type": "tap",
+        "button": "A",
+        "frames": 2,
+        "repeat": 40
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960924475,
+    "type": "action_start",
+    "payload": {
+      "index": 4,
+      "action": {
+        "type": "wait",
+        "frames": 180
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960925227,
+    "type": "action_start",
+    "payload": {
+      "index": 5,
+      "action": {
+        "type": "tap",
+        "button": "A",
+        "frames": 2,
+        "repeat": 2
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960925262,
+    "type": "action_start",
+    "payload": {
+      "index": 6,
+      "action": {
+        "type": "path",
+        "buttons": [
+          "UP",
+          "UP",
+          "RIGHT",
+          "RIGHT",
+          "DOWN",
+          "DOWN",
+          "LEFT",
+          "LEFT"
+        ],
+        "frames": 3,
+        "repeat": 3
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960925700,
+    "type": "action_start",
+    "payload": {
+      "index": 7,
+      "action": {
+        "type": "wait",
+        "frames": 60
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960925951,
+    "type": "action_start",
+    "payload": {
+      "index": 8,
+      "action": {
+        "type": "screenshot",
+        "name": "loop-000"
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960925990,
+    "type": "action_start",
+    "payload": {
+      "index": 9,
+      "action": {
+        "type": "tap",
+        "button": "A",
+        "frames": 2,
+        "repeat": 2
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960926025,
+    "type": "action_start",
+    "payload": {
+      "index": 10,
+      "action": {
+        "type": "path",
+        "buttons": [
+          "UP",
+          "UP",
+          "RIGHT",
+          "RIGHT",
+          "DOWN",
+          "DOWN",
+          "LEFT",
+          "LEFT"
+        ],
+        "frames": 3,
+        "repeat": 3
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960926456,
+    "type": "action_start",
+    "payload": {
+      "index": 11,
+      "action": {
+        "type": "wait",
+        "frames": 60
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960926710,
+    "type": "action_start",
+    "payload": {
+      "index": 12,
+      "action": {
+        "type": "tap",
+        "button": "A",
+        "frames": 2,
+        "repeat": 2
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960926745,
+    "type": "action_start",
+    "payload": {
+      "index": 13,
+      "action": {
+        "type": "path",
+        "buttons": [
+          "UP",
+          "UP",
+          "RIGHT",
+          "RIGHT",
+          "DOWN",
+          "DOWN",
+          "LEFT",
+          "LEFT"
+        ],
+        "frames": 3,
+        "repeat": 3
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960927174,
+    "type": "action_start",
+    "payload": {
+      "index": 14,
+      "action": {
+        "type": "wait",
+        "frames": 60
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960927429,
+    "type": "action_start",
+    "payload": {
+      "index": 15,
+      "action": {
+        "type": "tap",
+        "button": "A",
+        "frames": 2,
+        "repeat": 2
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960927466,
+    "type": "action_start",
+    "payload": {
+      "index": 16,
+      "action": {
+        "type": "path",
+        "buttons": [
+          "UP",
+          "UP",
+          "RIGHT",
+          "RIGHT",
+          "DOWN",
+          "DOWN",
+          "LEFT",
+          "LEFT"
+        ],
+        "frames": 3,
+        "repeat": 3
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960927900,
+    "type": "action_start",
+    "payload": {
+      "index": 17,
+      "action": {
+        "type": "wait",
+        "frames": 60
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960928153,
+    "type": "action_start",
+    "payload": {
+      "index": 18,
+      "action": {
+        "type": "tap",
+        "button": "A",
+        "frames": 2,
+        "repeat": 2
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960928190,
+    "type": "action_start",
+    "payload": {
+      "index": 19,
+      "action": {
+        "type": "path",
+        "buttons": [
+          "UP",
+          "UP",
+          "RIGHT",
+          "RIGHT",
+          "DOWN",
+          "DOWN",
+          "LEFT",
+          "LEFT"
+        ],
+        "frames": 3,
+        "repeat": 3
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960928633,
+    "type": "action_start",
+    "payload": {
+      "index": 20,
+      "action": {
+        "type": "wait",
+        "frames": 60
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960928889,
+    "type": "checkpoint",
+    "payload": {
+      "timestampMs": 1771960928888,
+      "romLoaded": true,
+      "calibrated": true,
+      "frameCount": 1326,
+      "llmStatus": "idle",
+      "lastEvent": "none",
+      "apiConnected": true,
+      "aiEnabled": true,
+      "currentSpeed": 4,
+      "adaptiveSpeedEnabled": true,
+      "hasError": false,
+      "errorMessage": null,
+      "mapGroup": 8,
+      "mapNumber": 2,
+      "inBattle": true,
+      "dialogueActive": false,
+      "playerName": "    êòLË",
+      "badges": 4
+    }
+  },
+  {
+    "timestampMs": 1771960928889,
+    "type": "action_start",
+    "payload": {
+      "index": 21,
+      "action": {
+        "type": "screenshot",
+        "name": "loop-004"
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960928931,
+    "type": "action_start",
+    "payload": {
+      "index": 22,
+      "action": {
+        "type": "tap",
+        "button": "A",
+        "frames": 2,
+        "repeat": 2
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960928966,
+    "type": "action_start",
+    "payload": {
+      "index": 23,
+      "action": {
+        "type": "path",
+        "buttons": [
+          "UP",
+          "UP",
+          "RIGHT",
+          "RIGHT",
+          "DOWN",
+          "DOWN",
+          "LEFT",
+          "LEFT"
+        ],
+        "frames": 3,
+        "repeat": 3
+      }
+    }
+  },
+  {
+    "timestampMs": 1771960929383,
+    "type": "action_start",
+    "payload": {
+      "index": 24,
+      "action": {
+        "type": "wait",
+        "frames": 60
+      }
+    }
+  }
+]

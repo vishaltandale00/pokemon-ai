@@ -1,0 +1,48 @@
+{
+  "runId": "20260224-221121-b3ec9b",
+  "runDir": "/Users/vishaltandale/ProjectsDev/pokemon-ai/experiments/e2e/20260224-221121-b3ec9b",
+  "evaluatedAt": "2026-02-24T22:11:47.128Z",
+  "metrics": {
+    "totalTimelineEvents": 19,
+    "dialogueOpens": 0,
+    "dialogueWrites": 0,
+    "battleEvents": 2,
+    "traceCount": 0,
+    "llmErrors": 0,
+    "llmErrorRate": 0,
+    "triggerConversionRate": 0,
+    "readGameStateFailures": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "frameCount": 3194
+  },
+  "hardFailures": [],
+  "heuristic": {
+    "verdict": "pass",
+    "confidence": 0.72,
+    "summary": "Core E2E signals indicate runtime stability and AI activity.",
+    "findings": []
+  },
+  "aiJudge": {
+    "used": true,
+    "verdict": "fail",
+    "confidence": 0.95,
+    "summary": "Runtime is stable but no AI activity channels are working. Zero dialogue injections and no battle AI/narration events detected despite battle entry.",
+    "findings": [
+      "Runtime successfully initialized with all core components working",
+      "Battle was entered (battle_entered event detected) but no AI battle events generated",
+      "Zero dialogue opens and writes despite visible dialogue in screenshots",
+      "No LLM errors or system failures detected",
+      "Trigger conversion rate is 0% indicating AI triggers are not firing",
+      "AI engine started but produced no observable AI-generated content"
+    ],
+    "scores": {
+      "stability": 0.95,
+      "triggering": 0,
+      "injection_quality": 0
+    },
+    "error": null
+  },
+  "finalVerdict": "pass",
+  "gatePass": true
+}

@@ -1,73 +1,62 @@
-# React + TypeScript + Vite
+# Pokemon AI (Pokemon Emerald)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Browser-based Pokemon Emerald play with live AI narration/actions plus deterministic E2E eval loops.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npx playwright install chromium
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Start dev server:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run dev
 ```
+
+## Manual Play Flow
+
+1. Open the app and provide your Anthropic key (or set `VITE_ANTHROPIC_API_KEY`).
+2. Select your ROM file.
+3. Choose one start mode:
+   - `Continue Save`: keep the ROM's existing `.sav` and autosave.
+   - `New Game (Reset Save)`: clears only this ROM's `.sav` and autosave, then boots fresh.
+   - `Cancel`: returns to ROM picker without loading.
+
+AI starts enabled by default. Toggle during play with `F1`.
+
+## Save Behavior
+
+- Save identity is ROM base filename.
+- Save path: `/data/saves/<romBase>.sav`
+- Autosave path: `/autosave/<romBase>_auto.ss`
+- `New Game` does not clear global save states unless explicitly requested by internal APIs.
+
+## E2E Eval Isolation
+
+- Eval mode is explicit and URL-scoped: `?e2e=1`.
+- Manual sessions do not inherit eval mode from persisted storage.
+- Eval scripts set run-id and API key through the E2E bridge for the current run lifecycle.
+
+## Eval Commands
+
+Run full live E2E + judge:
+
+```bash
+npm run eval:e2e:full
+```
+
+Run capture only:
+
+```bash
+npm run eval:e2e:run
+```
+
+Key env vars:
+
+- `E2E_ROM_PATH`: absolute path to `.gba`
+- `E2E_SAVE_PATH`: optional seed `.sav` (used with `continue`)
+- `E2E_START_MODE`: optional `continue` or `new` (default: `continue` when `E2E_SAVE_PATH` is set, otherwise `new`)
+- `E2E_ACTIONS_PATH`: optional action script override
+- `ANTHROPIC_API_KEY`: API key used by app and judge

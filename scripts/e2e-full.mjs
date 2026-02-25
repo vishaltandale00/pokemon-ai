@@ -21,8 +21,27 @@ function parseArgs(argv = process.argv.slice(2)) {
   return out;
 }
 
+function isKnownHeadlessMgbaFailure(error) {
+  const text = error instanceof Error ? `${error.message}\n${error.stack || ''}` : String(error);
+  return /function signature mismatch/i.test(text)
+    || /Timed out waiting for 12 frame\(s\)\. Current=0 target=12/i.test(text);
+}
+
 export async function runE2EFull(options = {}) {
-  const runResult = await runE2E(options);
+  const headedExplicit = Object.prototype.hasOwnProperty.call(options, 'headed');
+  let runResult;
+  try {
+    runResult = await runE2E(options);
+  } catch (error) {
+    if (headedExplicit || !isKnownHeadlessMgbaFailure(error)) {
+      throw error;
+    }
+    console.warn('[eval:e2e:full] Headless mGBA startup failed; retrying with headed mode.');
+    runResult = await runE2E({
+      ...options,
+      headed: true,
+    });
+  }
   const judgeResult = await runE2EJudge({
     ...options,
     runId: runResult.runId,

@@ -1,0 +1,185 @@
+{
+  "runId": "20260224-191823-736a0c",
+  "failedAt": "2026-02-24T19:18:45.729Z",
+  "message": "page.evaluate: Error: Timed out waiting for 12 frame(s). Current=0 target=12\n    at Object.waitFrames (http://127.0.0.1:4173/src/App.tsx:124:15)\n    at async eval (eval at evaluate (:290:30), <anonymous>:4:7)\n    at async <anonymous>:316:30",
+  "stack": "page.evaluate: Error: Timed out waiting for 12 frame(s). Current=0 target=12\n    at Object.waitFrames (http://127.0.0.1:4173/src/App.tsx:124:15)\n    at async eval (eval at evaluate (:290:30), <anonymous>:4:7)\n    at async <anonymous>:316:30\n    at runE2E (/Users/vishaltandale/ProjectsDev/pokemon-ai/scripts/e2e-run.mjs:513:16)",
+  "console": [
+    {
+      "timestampMs": 1771960704575,
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "timestampMs": 1771960704579,
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "timestampMs": 1771960704600,
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "timestampMs": 1771960704806,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771960704806,
+      "type": "log",
+      "text": "[Pokemon AI] Emulator initialized"
+    },
+    {
+      "timestampMs": 1771960705609,
+      "type": "log",
+      "text": "[Pokemon AI] ROM written to VFS: /data/games/Pokemon - Emerald Version (USA, Europe)1.gba (16777216 bytes)"
+    },
+    {
+      "timestampMs": 1771960705623,
+      "type": "log",
+      "text": "[Pokemon AI] loadGame result: true"
+    },
+    {
+      "timestampMs": 1771960705623,
+      "type": "log",
+      "text": "[Pokemon AI] Active save path: /data/saves/Pokemon - Emerald Version (USA, Europe)1.sav exists= true"
+    },
+    {
+      "timestampMs": 1771960705623,
+      "type": "log",
+      "text": "[Pokemon AI] ROM loaded: Pokemon - Emerald Version (USA, Europe)1.gba"
+    },
+    {
+      "timestampMs": 1771960705625,
+      "type": "log",
+      "text": "[MemoryReader] ROM found: heapSize=268435456, romOffset=-133795751"
+    },
+    {
+      "timestampMs": 1771960705625,
+      "type": "log",
+      "text": "[MemoryReader] single-offset rejected: saveblock pointer addresses out of bounds"
+    },
+    {
+      "timestampMs": 1771960705625,
+      "type": "log",
+      "text": "[MemoryReader] Single-offset mapping failed validation, scanning per-region..."
+    },
+    {
+      "timestampMs": 1771960705625,
+      "type": "log",
+      "text": "[MemoryReader] IWRAM offset: -48879616"
+    },
+    {
+      "timestampMs": 1771960705669,
+      "type": "log",
+      "text": "[MemoryReader] EWRAM offset: -29552640"
+    },
+    {
+      "timestampMs": 1771960705669,
+      "type": "log",
+      "text": "[MemoryReader] Calibration success (score=11)"
+    },
+    {
+      "timestampMs": 1771960705669,
+      "type": "log",
+      "text": "[Pokemon AI] Memory reader calibrated"
+    },
+    {
+      "timestampMs": 1771960705669,
+      "type": "log",
+      "text": "[Pokemon AI] Memory offsets: {romOffset: -133795751, ewramOffset: -29552640, iwramOffset: -48879616}"
+    },
+    {
+      "timestampMs": 1771960705708,
+      "type": "error",
+      "text": "worker sent an error! http://127.0.0.1:4173/node_modules/@thenick775/mgba-wasm/dist/mgba.js?worker_file&type=module:931: Uncaught RuntimeError: function signature mismatch"
+    },
+    {
+      "timestampMs": 1771960707687,
+      "type": "warning",
+      "text": "[Pokemon AI] Startup state incoherent at boot; continuing (likely title/menu state)."
+    },
+    {
+      "timestampMs": 1771960707687,
+      "type": "log",
+      "text": "[Pokemon AI] Key source: state key starts with: sk-ant-api"
+    },
+    {
+      "timestampMs": 1771960707687,
+      "type": "log",
+      "text": "[Pokemon AI] AI engine constructed"
+    },
+    {
+      "timestampMs": 1771960707687,
+      "type": "log",
+      "text": "[Pokemon AI] Registering frame callback"
+    },
+    {
+      "timestampMs": 1771960707688,
+      "type": "log",
+      "text": "[Pokemon AI] Frame callback registered"
+    },
+    {
+      "timestampMs": 1771960707688,
+      "type": "log",
+      "text": "[Pokemon AI] Resuming emulator"
+    },
+    {
+      "timestampMs": 1771960707688,
+      "type": "error",
+      "text": "[Pokemon AI] ROM load error: unwind"
+    }
+  ],
+  "pageErrors": [
+    {
+      "timestampMs": 1771960705708,
+      "message": "ErrorEvent"
+    },
+    {
+      "timestampMs": 1771960705708,
+      "message": "function signature mismatch"
+    }
+  ],
+  "runnerEvents": [
+    {
+      "timestampMs": 1771960704065,
+      "type": "dev_server_started",
+      "payload": {
+        "appUrl": "http://127.0.0.1:4173"
+      }
+    },
+    {
+      "timestampMs": 1771960705594,
+      "type": "save_uploaded",
+      "payload": {
+        "source": "emerald-overworld-seed.sav",
+        "uploadedAs": "Pokemon - Emerald Version (USA, Europe)1.sav",
+        "bytes": 131072
+      }
+    },
+    {
+      "timestampMs": 1771960705711,
+      "type": "initial_snapshot",
+      "payload": {
+        "timestampMs": 1771960705710,
+        "romLoaded": true,
+        "calibrated": true,
+        "frameCount": 0,
+        "llmStatus": "idle",
+        "lastEvent": "none",
+        "apiConnected": false,
+        "aiEnabled": true,
+        "currentSpeed": 1,
+        "adaptiveSpeedEnabled": true,
+        "hasError": false,
+        "errorMessage": null,
+        "mapGroup": 0,
+        "mapNumber": 0,
+        "inBattle": false,
+        "dialogueActive": false,
+        "playerName": "",
+        "badges": 0
+      }
+    }
+  ]
+}

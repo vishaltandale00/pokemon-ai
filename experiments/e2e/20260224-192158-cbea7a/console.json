@@ -1,0 +1,132 @@
+[
+  {
+    "timestampMs": 1771960920069,
+    "type": "debug",
+    "text": "[vite] connecting..."
+  },
+  {
+    "timestampMs": 1771960920078,
+    "type": "debug",
+    "text": "[vite] connected."
+  },
+  {
+    "timestampMs": 1771960920102,
+    "type": "info",
+    "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+  },
+  {
+    "timestampMs": 1771960920365,
+    "type": "log",
+    "text": "[Pokemon AI] Emulator initialized"
+  },
+  {
+    "timestampMs": 1771960920365,
+    "type": "log",
+    "text": "[Pokemon AI] Emulator initialized"
+  },
+  {
+    "timestampMs": 1771960921138,
+    "type": "log",
+    "text": "[Pokemon AI] ROM written to VFS: /data/games/Pokemon - Emerald Version (USA, Europe)1.gba (16777216 bytes)"
+  },
+  {
+    "timestampMs": 1771960921155,
+    "type": "log",
+    "text": "[Pokemon AI] loadGame result: true"
+  },
+  {
+    "timestampMs": 1771960921155,
+    "type": "log",
+    "text": "[Pokemon AI] Active save path: /data/saves/Pokemon - Emerald Version (USA, Europe)1.sav exists= true"
+  },
+  {
+    "timestampMs": 1771960921155,
+    "type": "log",
+    "text": "[Pokemon AI] ROM loaded: Pokemon - Emerald Version (USA, Europe)1.gba"
+  },
+  {
+    "timestampMs": 1771960921157,
+    "type": "log",
+    "text": "[MemoryReader] ROM found: heapSize=268435456, romOffset=-133793303"
+  },
+  {
+    "timestampMs": 1771960921157,
+    "type": "log",
+    "text": "[MemoryReader] single-offset rejected: saveblock pointer addresses out of bounds"
+  },
+  {
+    "timestampMs": 1771960921157,
+    "type": "log",
+    "text": "[MemoryReader] Single-offset mapping failed validation, scanning per-region..."
+  },
+  {
+    "timestampMs": 1771960921157,
+    "type": "log",
+    "text": "[MemoryReader] IWRAM offset: -48879616"
+  },
+  {
+    "timestampMs": 1771960921192,
+    "type": "log",
+    "text": "[MemoryReader] EWRAM offset: -29552640"
+  },
+  {
+    "timestampMs": 1771960921192,
+    "type": "log",
+    "text": "[MemoryReader] Calibration success (score=11)"
+  },
+  {
+    "timestampMs": 1771960921192,
+    "type": "log",
+    "text": "[Pokemon AI] Memory reader calibrated"
+  },
+  {
+    "timestampMs": 1771960921192,
+    "type": "log",
+    "text": "[Pokemon AI] Memory offsets: {romOffset: -133793303, ewramOffset: -29552640, iwramOffset: -48879616}"
+  },
+  {
+    "timestampMs": 1771960923223,
+    "type": "warning",
+    "text": "[Pokemon AI] Startup state incoherent at boot; continuing (likely title/menu state)."
+  },
+  {
+    "timestampMs": 1771960923223,
+    "type": "log",
+    "text": "[Pokemon AI] Key source: state key starts with: sk-ant-api"
+  },
+  {
+    "timestampMs": 1771960923223,
+    "type": "log",
+    "text": "[Pokemon AI] AI engine constructed"
+  },
+  {
+    "timestampMs": 1771960923223,
+    "type": "log",
+    "text": "[Pokemon AI] Registering frame callback"
+  },
+  {
+    "timestampMs": 1771960923225,
+    "type": "log",
+    "text": "[Pokemon AI] Frame callback registered"
+  },
+  {
+    "timestampMs": 1771960923225,
+    "type": "log",
+    "text": "[Pokemon AI] Resuming emulator"
+  },
+  {
+    "timestampMs": 1771960923228,
+    "type": "log",
+    "text": "[Pokemon AI] Emulator resumed"
+  },
+  {
+    "timestampMs": 1771960923228,
+    "type": "log",
+    "text": "[Pokemon AI] AI engine started"
+  },
+  {
+    "timestampMs": 1771960923230,
+    "type": "log",
+    "text": "[AIEngine] Battle started: Trainer #50118"
+  }
+]

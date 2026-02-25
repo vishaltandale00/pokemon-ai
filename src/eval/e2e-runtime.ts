@@ -36,14 +36,7 @@ export function isE2EMode(): boolean {
   if (typeof window === 'undefined') return false;
   try {
     const url = new URL(window.location.href);
-    if (url.searchParams.get('e2e') === '1') return true;
-  } catch {
-    // no-op
-  }
-
-  if (!hasStorage()) return false;
-  try {
-    return window.localStorage.getItem('pokemon-ai-e2e-enabled') === '1';
+    return url.searchParams.get('e2e') === '1';
   } catch {
     return false;
   }
