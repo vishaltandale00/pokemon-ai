@@ -20,7 +20,7 @@ interface ModuleHarness {
 function createModuleHarness(initialFiles: string[] = []): ModuleHarness {
   const files = new Set(initialFiles);
   const mkdirMock = vi.fn();
-  const writeFileMock = vi.fn((filePath: string, _data: Uint8Array) => {
+  const writeFileMock = vi.fn((filePath: string) => {
     files.add(filePath);
   });
   const loadGameMock = vi.fn(() => true);

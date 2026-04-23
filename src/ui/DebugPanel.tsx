@@ -1,4 +1,5 @@
 import type { PokemonSummary } from '../memory/pokemon-data';
+import type { CalibrationDiagnostics } from '../memory/reader';
 
 interface GameState {
   playerName: string;
@@ -15,6 +16,9 @@ interface DebugPanelProps {
   llmStatus: 'idle' | 'generating' | 'error';
   lastPrompt?: string;
   lastResponse?: string;
+  calibrationAttempts: number;
+  calibrationDiagnostics: CalibrationDiagnostics | null;
+  calibrationFailureReason: string | null;
   visible: boolean;
   onToggle: () => void;
 }
@@ -24,6 +28,9 @@ export function DebugPanel({
   llmStatus,
   lastPrompt,
   lastResponse,
+  calibrationAttempts,
+  calibrationDiagnostics,
+  calibrationFailureReason,
   visible,
   onToggle,
 }: DebugPanelProps) {
@@ -94,6 +101,24 @@ export function DebugPanel({
                   >
                     {llmStatus}
                   </span>
+                </p>
+              </section>
+
+              <section className="mb-4">
+                <h4 className="text-yellow-400 font-bold">Calibration</h4>
+                <p>Attempts: {calibrationAttempts || 0}</p>
+                <p>Score: {calibrationDiagnostics?.selectedScore ?? 0}</p>
+                <p>
+                  Offsets:{' '}
+                  {calibrationDiagnostics
+                    ? `${calibrationDiagnostics.romOffset}/${calibrationDiagnostics.ewramOffset}/${calibrationDiagnostics.iwramOffset}`
+                    : 'n/a'}
+                </p>
+                <p className="text-gray-500">
+                  {calibrationFailureReason ??
+                    calibrationDiagnostics?.failureReason ??
+                    calibrationDiagnostics?.topCandidates[0]?.temporalReason ??
+                    'none'}
                 </p>
               </section>
               

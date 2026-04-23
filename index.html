@@ -3,12 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>pokemon-ai</title>
   </head>
   <body>
     <div id="root"></div>
     <script>
+      (function enforceTrustworthyLocalOrigin() {
+        var host = location.hostname;
+        var isPrivateIpv4 =
+          /^10\./.test(host) ||
+          /^192\.168\./.test(host) ||
+          /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+          host === '0.0.0.0';
+        var isLoopback = host === 'localhost' || host === '127.0.0.1';
+
+        // SharedArrayBuffer for threaded mGBA requires a trustworthy local
+        // origin. 0.0.0.0/LAN dev URLs are not trustworthy in the browser.
+        if (!window.isSecureContext && isPrivateIpv4 && !isLoopback) {
+          var target = 'http://localhost:' + location.port + location.pathname + location.search + location.hash;
+          console.warn('[Pokemon AI] Redirecting to trustworthy origin for SharedArrayBuffer:', target);
+          location.replace(target);
+        }
+      })();
+
       // Unregister any stale service workers that break cross-origin isolation
       // (SharedArrayBuffer requires COOP/COEP headers on every response)
       if ('serviceWorker' in navigator) {

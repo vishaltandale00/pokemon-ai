@@ -1,14 +1,21 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { MemoryReader } from './reader';
 import {
   EWRAM_BATTLE_OUTCOME,
   EWRAM_BATTLE_TYPE_FLAGS,
   EWRAM_FIELD_MESSAGE_BOX_MODE,
+  EWRAM_PLAYER_PARTY,
   SB1_LOCATION_MAP_GROUP,
   SB1_LOCATION_MAP_NUM,
   SB1_PARTY_COUNT,
+  SB1_PARTY_DATA,
   SB1_PLAYER_X,
   SB1_PLAYER_Y,
+  MON_PERSONALITY,
+  MON_OT_ID,
+  MON_LEVEL,
+  MON_HP,
+  MON_MAX_HP,
 } from './addresses';
 
 function writeU32LE(arr: Uint8Array, idx: number, value: number): void {
@@ -17,6 +24,10 @@ function writeU32LE(arr: Uint8Array, idx: number, value: number): void {
   arr[idx + 2] = (value >> 16) & 0xff;
   arr[idx + 3] = (value >> 24) & 0xff;
 }
+
+type TemporalMockableReader = {
+  collectTemporalSignals: () => { ok: boolean; reason: string };
+};
 
 function writeU16LE(arr: Uint8Array, idx: number, value: number): void {
   arr[idx] = value & 0xff;
@@ -44,8 +55,23 @@ function seedValidCalibrationState(heap: Uint8Array, ewramOffset: number, iwramO
   heap[sb1Idx + SB1_LOCATION_MAP_GROUP] = 3;
   writeU16LE(heap, sb1Idx + SB1_PLAYER_X, 21);
   writeU16LE(heap, sb1Idx + SB1_PLAYER_Y, 14);
-  heap[sb1Idx + SB1_PARTY_COUNT] = 3;
+  heap[sb1Idx + SB1_PARTY_COUNT] = 1;
+  const mon0 = sb1Idx + SB1_PARTY_DATA;
+  writeU32LE(heap, mon0 + MON_PERSONALITY, 0x11223344);
+  writeU32LE(heap, mon0 + MON_OT_ID, 0x55667788);
+  heap[mon0 + MON_LEVEL] = 5;
+  writeU16LE(heap, mon0 + MON_HP, 20);
+  writeU16LE(heap, mon0 + MON_MAX_HP, 20);
+
+  const globalMon0 = EWRAM_PLAYER_PARTY + ewramOffset;
+  writeU32LE(heap, globalMon0 + MON_PERSONALITY, 0x11223344);
+  writeU32LE(heap, globalMon0 + MON_OT_ID, 0x55667788);
+  heap[globalMon0 + MON_LEVEL] = 5;
+  writeU16LE(heap, globalMon0 + MON_HP, 20);
+  writeU16LE(heap, globalMon0 + MON_MAX_HP, 20);
   writeU16LE(heap, sb2Idx + 0x28, 0x0003); // 2 badges
+  heap[sb2Idx + 0x08] = 0; // player gender
+  writeU32LE(heap, sb2Idx + 0x0A, 0x12345678); // trainer id
 
   heap[EWRAM_FIELD_MESSAGE_BOX_MODE + ewramOffset] = 0;
   heap[EWRAM_BATTLE_OUTCOME + ewramOffset] = 0;
@@ -267,6 +293,105 @@ describe('MemoryReader', () => {
       expect(info.ewramOffset).not.toBe(info.romOffset);
     });
 
+    it('prefers the higher-confidence EWRAM candidate when decoys exist', () => {
+      const freshReader = new MemoryReader();
+      const heapSize = 6 * 1024 * 1024;
+      const bigHeap = new Uint8Array(heapSize);
+
+      const romHeapBase = 0x10000;
+      const romTitleIdx = romHeapBase + 0xA0;
+      const sig = [0x50, 0x4F, 0x4B, 0x45, 0x4D, 0x4F, 0x4E, 0x20, 0x45, 0x4D, 0x45, 0x52];
+      for (let i = 0; i < sig.length; i++) {
+        bigHeap[romTitleIdx + i] = sig[i];
+      }
+
+      const trueEwramHeapBase = 0x200000;
+      const decoyEwramHeapBase = 0x240000;
+      const iwramHeapBase = 0x300000;
+      const trueEwramOffset = trueEwramHeapBase - 0x02000000;
+      const decoyEwramOffset = decoyEwramHeapBase - 0x02000000;
+      const iwramOffset = iwramHeapBase - 0x03000000;
+
+      seedValidCalibrationState(bigHeap, trueEwramOffset, iwramOffset);
+
+      // Build a plausible-but-weaker decoy window (garbled name, empty party).
+      const sb2Ptr = 0x02001000;
+      const sb1Ptr = 0x02002000;
+      const sb2Decoy = sb2Ptr + decoyEwramOffset;
+      const sb1Decoy = sb1Ptr + decoyEwramOffset;
+      bigHeap[sb2Decoy + 0] = 0x1c; // accented letters (not preferred for name signal)
+      bigHeap[sb2Decoy + 1] = 0x22;
+      bigHeap[sb2Decoy + 2] = 0x08;
+      bigHeap[sb2Decoy + 3] = 0xff;
+      bigHeap[sb2Decoy + 0x08] = 0; // gender
+      writeU32LE(bigHeap, sb2Decoy + 0x0A, 0x87654321);
+      writeU16LE(bigHeap, sb2Decoy + 0x28, 0x000f);
+      bigHeap[sb1Decoy + SB1_LOCATION_MAP_GROUP] = 8;
+      bigHeap[sb1Decoy + SB1_LOCATION_MAP_NUM] = 2;
+      writeU16LE(bigHeap, sb1Decoy + SB1_PLAYER_X, 30);
+      writeU16LE(bigHeap, sb1Decoy + SB1_PLAYER_Y, 25);
+      bigHeap[sb1Decoy + SB1_PARTY_COUNT] = 0;
+      bigHeap[EWRAM_FIELD_MESSAGE_BOX_MODE + decoyEwramOffset] = 0;
+      bigHeap[EWRAM_BATTLE_OUTCOME + decoyEwramOffset] = 0;
+      writeU32LE(bigHeap, EWRAM_BATTLE_TYPE_FLAGS + decoyEwramOffset, 0);
+      bigHeap[0x02034e28 + decoyEwramOffset] = 0xbb;
+      bigHeap[0x02034e29 + decoyEwramOffset] = 0xcd;
+      bigHeap[0x02034e2a + decoyEwramOffset] = 0xff;
+
+      freshReader.attach({
+        HEAPU8: bigHeap,
+        HEAPU16: new Uint16Array(bigHeap.buffer),
+        HEAPU32: new Uint32Array(bigHeap.buffer),
+      });
+
+      const success = freshReader.calibrate({ expectedStartMode: 'continue' });
+      expect(success).toBe(true);
+      const info = freshReader.getCalibrationInfo();
+      expect(info.ewramOffset).toBe(trueEwramOffset);
+      expect(info.iwramOffset).toBe(iwramOffset);
+    });
+
+    it('rejects candidates with party present but unresolved map/name', () => {
+      const freshReader = new MemoryReader();
+      const heapSize = 4 * 1024 * 1024;
+      const bigHeap = new Uint8Array(heapSize);
+
+      const romHeapBase = 0x10000;
+      const romTitleIdx = romHeapBase + 0xA0;
+      const sig = [0x50, 0x4F, 0x4B, 0x45, 0x4D, 0x4F, 0x4E, 0x20, 0x45, 0x4D, 0x45, 0x52];
+      for (let i = 0; i < sig.length; i++) {
+        bigHeap[romTitleIdx + i] = sig[i];
+      }
+
+      const ewramHeapBase = 0x200000;
+      const iwramHeapBase = 0x300000;
+      const ewramOffset = ewramHeapBase - 0x02000000;
+      const iwramOffset = iwramHeapBase - 0x03000000;
+      seedValidCalibrationState(bigHeap, ewramOffset, iwramOffset);
+
+      const sb2Ptr = 0x02001000;
+      const sb1Ptr = 0x02002000;
+      const sb2Idx = sb2Ptr + ewramOffset;
+      const sb1Idx = sb1Ptr + ewramOffset;
+      bigHeap[sb2Idx + 0] = 0x01; // À (not valid trainer-name byte for US)
+      bigHeap[sb2Idx + 1] = 0x00;
+      bigHeap[sb2Idx + 2] = 0x02; // Á
+      bigHeap[sb2Idx + 3] = 0xff;
+      bigHeap[sb1Idx + SB1_PARTY_COUNT] = 1;
+      bigHeap[sb1Idx + SB1_LOCATION_MAP_GROUP] = 0;
+      bigHeap[sb1Idx + SB1_LOCATION_MAP_NUM] = 0;
+
+      freshReader.attach({
+        HEAPU8: bigHeap,
+        HEAPU16: new Uint16Array(bigHeap.buffer),
+        HEAPU32: new Uint32Array(bigHeap.buffer),
+      });
+
+      const success = freshReader.calibrate();
+      expect(success).toBe(false);
+      expect(freshReader.isCalibrated()).toBe(false);
+    });
+
     it('calibrates even when map/name state is not initialized yet', () => {
       const freshReader = new MemoryReader();
       const heapSize = 4 * 1024 * 1024; // 4MB
@@ -295,6 +420,7 @@ describe('MemoryReader', () => {
       bigHeap[sb2Idx + 1] = 0x00;
       bigHeap[sb2Idx + 2] = 0x00;
       bigHeap[sb2Idx + 3] = 0x00; // name check should be soft
+      bigHeap[sb1Idx + SB1_PARTY_COUNT] = 0; // pre-starter/title-like unresolved state
       bigHeap[sb1Idx + SB1_LOCATION_MAP_NUM] = 0;
       bigHeap[sb1Idx + SB1_LOCATION_MAP_GROUP] = 0;
       writeU16LE(bigHeap, sb1Idx + SB1_PLAYER_X, 4096);
@@ -306,7 +432,7 @@ describe('MemoryReader', () => {
         HEAPU32: new Uint32Array(bigHeap.buffer),
       });
 
-      const success = freshReader.calibrate();
+      const success = freshReader.calibrate({ expectedStartMode: 'new' });
       expect(success).toBe(true);
       expect(freshReader.isCalibrated()).toBe(true);
 
@@ -362,6 +488,60 @@ describe('MemoryReader', () => {
       expect(info.romOffset).toBe(42);
       expect(info.ewramOffset).toBe(42);
       expect(info.iwramOffset).toBe(42);
+    });
+  });
+
+  describe('calibration diagnostics', () => {
+    it('exposes diagnostics for a successful calibration', () => {
+      const freshReader = new MemoryReader();
+      const heapSize = 0x10000000;
+      const bigHeap = new Uint8Array(heapSize);
+      const romTitleIdx = 0x080000A0;
+      const sig = [0x50, 0x4F, 0x4B, 0x45, 0x4D, 0x4F, 0x4E, 0x20, 0x45, 0x4D, 0x45, 0x52];
+      for (let i = 0; i < sig.length; i++) {
+        bigHeap[romTitleIdx + i] = sig[i];
+      }
+      seedValidCalibrationState(bigHeap, 0, 0);
+
+      freshReader.attach({
+        HEAPU8: bigHeap,
+        HEAPU16: new Uint16Array(bigHeap.buffer),
+        HEAPU32: new Uint32Array(bigHeap.buffer),
+      });
+
+      expect(freshReader.calibrate({ expectedStartMode: 'continue' })).toBe(true);
+      const diagnostics = freshReader.getCalibrationDiagnostics();
+      expect(diagnostics).not.toBeNull();
+      expect(diagnostics?.selectedScore).toBeGreaterThan(0);
+      expect(diagnostics?.topCandidates.length).toBeGreaterThan(0);
+      expect(diagnostics?.failureReason).toBeUndefined();
+    });
+
+    it('rejects temporal inconsistency candidates', () => {
+      const freshReader = new MemoryReader();
+      const heapSize = 0x10000000;
+      const bigHeap = new Uint8Array(heapSize);
+      const romTitleIdx = 0x080000A0;
+      const sig = [0x50, 0x4F, 0x4B, 0x45, 0x4D, 0x4F, 0x4E, 0x20, 0x45, 0x4D, 0x45, 0x52];
+      for (let i = 0; i < sig.length; i++) {
+        bigHeap[romTitleIdx + i] = sig[i];
+      }
+      seedValidCalibrationState(bigHeap, 0, 0);
+
+      freshReader.attach({
+        HEAPU8: bigHeap,
+        HEAPU16: new Uint16Array(bigHeap.buffer),
+        HEAPU32: new Uint32Array(bigHeap.buffer),
+      });
+
+      vi.spyOn(freshReader as unknown as TemporalMockableReader, 'collectTemporalSignals').mockReturnValue({
+        ok: false,
+        reason: 'temporal inconsistency across samples',
+      });
+
+      expect(freshReader.calibrate({ expectedStartMode: 'continue' })).toBe(false);
+      const diagnostics = freshReader.getCalibrationDiagnostics();
+      expect(diagnostics?.failureReason).toContain('temporal');
     });
   });
 });

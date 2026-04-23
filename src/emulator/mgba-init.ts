@@ -13,6 +13,23 @@ export interface ClearRomProgressOptions {
 let moduleInstance: EmulatorModule | null = null;
 let moduleInitPromise: Promise<EmulatorModule> | null = null;
 
+function ensureCrossOriginIsolationForMgba(): void {
+  if (typeof window === 'undefined') return;
+  if (window.crossOriginIsolated) return;
+
+  const host = window.location.hostname;
+  const origin = window.location.origin;
+  const isLocalDevHost = host === 'localhost' || host === '127.0.0.1';
+  const hostHint = isLocalDevHost
+    ? 'Hard refresh the page after clearing stale service workers.'
+    : `Open the app on http://localhost:<port> (current origin: ${origin}).`;
+
+  throw new Error(
+    'SharedArrayBuffer is unavailable because this page is not cross-origin isolated. ' +
+    `mGBA requires COOP/COEP and a secure context. ${hostHint}`,
+  );
+}
+
 function ensureRuntimeDirs(module: EmulatorModule): void {
   // Minimal in-memory fallback when IDBFS sync is unavailable/corrupt.
   const dirs = [
@@ -77,6 +94,8 @@ async function clearMgbaIndexedDb(): Promise<void> {
 export async function initEmulator(canvas: HTMLCanvasElement): Promise<EmulatorModule> {
   if (moduleInstance) return moduleInstance;
   if (moduleInitPromise) return moduleInitPromise;
+
+  ensureCrossOriginIsolationForMgba();
 
   moduleInitPromise = (async () => {
     // Dynamic import to handle WASM loading

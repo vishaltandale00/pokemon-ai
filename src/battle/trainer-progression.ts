@@ -4,7 +4,7 @@ import type { TrainerProgression } from '../ai/game-journal';
 
 // Simplified XP thresholds per level for Medium Fast growth rate
 // Real formula: n^3 (Medium Fast)
-function xpForLevel(level: number, _growthRate: string = 'medium_fast'): number {
+function xpForLevel(level: number): number {
   // Simplified: use n^3 as the base
   return Math.floor(Math.pow(level, 3));
 }

@@ -12,30 +12,24 @@ interface BattleOverlayProps {
  * This is display-only — no game memory writes needed.
  */
 export function BattleOverlay({ message, trainerName, duration = 3000 }: BattleOverlayProps) {
-  const [visible, setVisible] = useState(false);
-  const [displayMsg, setDisplayMsg] = useState<string | null>(null);
-  const [fading, setFading] = useState(false);
+  const [hiddenMessage, setHiddenMessage] = useState<string | null>(null);
+  const [fadingMessage, setFadingMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (message) {
-      setDisplayMsg(message);
-      setVisible(true);
-      setFading(false);
+    if (!message) return;
 
-      const fadeTimer = setTimeout(() => setFading(true), duration - 500);
-      const hideTimer = setTimeout(() => {
-        setVisible(false);
-        setFading(false);
-      }, duration);
+    const fadeTimer = setTimeout(() => setFadingMessage(message), duration - 500);
+    const hideTimer = setTimeout(() => setHiddenMessage(message), duration);
 
-      return () => {
-        clearTimeout(fadeTimer);
-        clearTimeout(hideTimer);
-      };
-    }
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
+    };
   }, [message, duration]);
 
-  if (!visible || !displayMsg) return null;
+  if (!message || hiddenMessage === message) return null;
+
+  const fading = fadingMessage === message;
 
   return (
     <div
@@ -51,7 +45,7 @@ export function BattleOverlay({ message, trainerName, duration = 3000 }: BattleO
         </span>
       )}
       <span className="text-white text-xs" style={{ fontFamily: '"Press Start 2P", monospace' }}>
-        {displayMsg}
+        {message}
       </span>
     </div>
   );

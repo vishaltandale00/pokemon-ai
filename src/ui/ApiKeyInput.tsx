@@ -1,36 +1,5 @@
 import { useState, useCallback } from 'react';
-
-const STORAGE_KEY = 'pokemon-ai-api-key';
-
-/** Read API key: env var first, then sessionStorage, then localStorage. */
-export function getStoredApiKey(): string | null {
-  // 1. Vite env var (for local dev)
-  const envKey = import.meta.env.VITE_ANTHROPIC_API_KEY;
-  if (envKey) return envKey;
-
-  // 2. sessionStorage (current tab only, cleared on close)
-  const sessionKey = sessionStorage.getItem(STORAGE_KEY);
-  if (sessionKey) return sessionKey;
-
-  // 3. localStorage (persisted across sessions, user opted in)
-  return localStorage.getItem(STORAGE_KEY);
-}
-
-/** Store API key. Always in sessionStorage; optionally in localStorage. */
-export function storeApiKey(key: string, persist: boolean): void {
-  sessionStorage.setItem(STORAGE_KEY, key);
-  if (persist) {
-    localStorage.setItem(STORAGE_KEY, key);
-  } else {
-    localStorage.removeItem(STORAGE_KEY);
-  }
-}
-
-/** Clear stored API key from all storage. */
-export function clearApiKey(): void {
-  sessionStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(STORAGE_KEY);
-}
+import { storeApiKey } from './api-key-storage';
 
 interface ApiKeyInputProps {
   onKeySubmit: (apiKey: string) => void;
@@ -59,7 +28,13 @@ export function ApiKeyInput({ onKeySubmit }: ApiKeyInputProps) {
   );
 
   return (
-    <div className="flex flex-col items-center gap-4 p-6 max-w-md">
+    <form
+      className="flex flex-col items-center gap-4 p-6 max-w-md"
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleSubmit();
+      }}
+    >
       <h2
         className="text-sm text-white"
         style={{ fontFamily: '"Press Start 2P", monospace' }}
@@ -106,7 +81,7 @@ export function ApiKeyInput({ onKeySubmit }: ApiKeyInputProps) {
       </p>
 
       <button
-        type="button"
+        type="submit"
         onClick={handleSubmit}
         disabled={!key.trim()}
         className={`px-6 py-2 bg-green-600 hover:bg-green-500 text-white rounded-lg
@@ -116,6 +91,6 @@ export function ApiKeyInput({ onKeySubmit }: ApiKeyInputProps) {
       >
         Connect
       </button>
-    </div>
+    </form>
   );
 }

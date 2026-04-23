@@ -3,7 +3,7 @@ import '@fontsource/press-start-2p';
 import { RomLoader } from './ui/RomLoader';
 import { RomStartPrompt } from './ui/RomStartPrompt';
 import { DebugPanel } from './ui/DebugPanel';
-import type { GameState } from './ui/DebugPanel';
+import type { GameState as DebugGameState } from './ui/DebugPanel';
 import { BattleOverlay } from './ui/BattleOverlay';
 import { initEmulator, loadRom } from './emulator/mgba-init';
 import type { EmulatorModule, RomStartMode } from './emulator/mgba-init';
@@ -16,11 +16,13 @@ import {
   registerFrameCallback,
 } from './emulator/emulator-controls';
 import { MemoryReader } from './memory/reader';
-import { readGameState } from './memory/game-state';
+import type { CalibrationDiagnostics } from './memory/reader';
+import { sampleStartupCoherence } from './memory/startup-validation';
 import { ClaudeProvider } from './ai/llm-provider';
 import { AIEngine } from './engine/ai-engine';
 import type { AIEngineState } from './engine/ai-engine';
-import { ApiKeyInput, getStoredApiKey, storeApiKey } from './ui/ApiKeyInput';
+import { ApiKeyInput } from './ui/ApiKeyInput';
+import { getStoredApiKey, storeApiKey } from './ui/api-key-storage';
 import {
   clearDialogueTraces,
   exportDialogueTracesAsJsonl,
@@ -64,22 +66,6 @@ const E2E_SPEED = {
   overworld: 8,
 } as const;
 
-function hasReadablePlayerName(name: string): boolean {
-  const trimmed = name.trim();
-  if (!trimmed) return false;
-  // Emerald trainer names are short and should not contain decode-noise bytes.
-  return /^[A-Za-z0-9 ]{1,10}$/.test(trimmed);
-}
-
-function isStartupStateCoherent(state: import('./memory/game-state').GameState): boolean {
-  if (!hasReadablePlayerName(state.playerName)) return false;
-  if (state.mapGroup === 0 && state.mapNumber === 0) return false;
-  if (state.isInBattle) return false;
-  if (state.partyCount < 1) return false;
-  if (state.partyCount > 6) return false;
-  return true;
-}
-
 function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const emulatorRef = useRef<EmulatorModule | null>(null);
@@ -97,12 +83,14 @@ function App() {
   const [apiKey, setApiKey] = useState<string | null>(() => getStoredApiKey());
 
   // State driven by AIEngine
-  const [gameState, setGameState] = useState<GameState | null>(null);
+  const [gameState, setGameState] = useState<DebugGameState | null>(null);
   const [llmStatus, setLlmStatus] = useState<'idle' | 'generating' | 'error'>('idle');
   const [lastPrompt, setLastPrompt] = useState<string>('');
   const [lastResponse, setLastResponse] = useState<string>('');
   const [battleMessage, setBattleMessage] = useState<string | null>(null);
   const [battleTrainer, setBattleTrainer] = useState<string>('');
+  const [calibrationDiagnostics, setCalibrationDiagnostics] = useState<CalibrationDiagnostics | null>(null);
+  const [calibrationAttempts, setCalibrationAttempts] = useState(0);
 
   // Debug status bar state
   const frameCountRef = useRef(0);
@@ -112,6 +100,8 @@ function App() {
     lastEvent: 'none',
     status: 'idle' as 'idle' | 'generating' | 'error',
     apiConnected: false,
+    calibrationScore: null as number | null,
+    calibrationFailureReason: null as string | null,
   });
 
   const e2eEnabled = isE2EMode();
@@ -239,19 +229,51 @@ function App() {
         // but the published types don't expose them, so we cast through unknown.
         const emsMod = mod as unknown as import('./memory/reader').EmulatorMemory;
         reader.attach(emsMod);
+        setCalibrationAttempts(0);
+        setCalibrationDiagnostics(null);
+        setDebugInfo((prev) => ({
+          ...prev,
+          calibrated: false,
+          calibrationScore: null,
+          calibrationFailureReason: null,
+        }));
 
-        // Calibrate — may need a few frames for the ROM to settle
-        let calibrated = false;
-        for (let attempt = 0; attempt < 5; attempt++) {
-          calibrated = reader.calibrate();
-          if (calibrated) break;
-          // Wait a short moment between attempts
-          await new Promise((r) => setTimeout(r, 200));
-        }
+        const calibrateWithRetries = async (
+          calibrationAttempt: number,
+          minScore: number,
+        ): Promise<boolean> => {
+          setCalibrationAttempts(calibrationAttempt);
+          for (let retry = 0; retry < 5; retry++) {
+            const calibrated = reader.calibrate({
+              expectedStartMode: mode,
+              minScore,
+            });
+            const diagnostics = reader.getCalibrationDiagnostics();
+            if (diagnostics) {
+              setCalibrationDiagnostics(diagnostics);
+              setDebugInfo((prev) => ({
+                ...prev,
+                calibrationScore: diagnostics.selectedScore,
+                calibrationFailureReason: diagnostics.failureReason ?? null,
+              }));
+            }
+            if (calibrated) {
+              return true;
+            }
+            await new Promise((r) => setTimeout(r, 200));
+          }
+          return false;
+        };
 
-        if (!calibrated) {
+        const firstPassCalibrated = await calibrateWithRetries(1, 8);
+        if (!firstPassCalibrated) {
+          const diagnostics = reader.getCalibrationDiagnostics();
+          console.error('[Pokemon AI] Memory calibration failed (pass 1)', diagnostics);
           setError('Memory calibration failed. Is this a US Pokemon Emerald ROM?');
-          recordE2ETimelineEvent('memory_calibration_failed');
+          recordE2ETimelineEvent('memory_calibration_failed', {
+            pass: 1,
+            reason: diagnostics?.failureReason ?? 'calibration returned false',
+          });
           setGameState({
             playerName: '???',
             badges: 0,
@@ -264,35 +286,53 @@ function App() {
           return;
         }
 
+        let coherence = await sampleStartupCoherence(reader, mode);
+        if (!coherence.ok) {
+          recordE2ETimelineEvent('startup_state_incoherent', {
+            pass: 1,
+            reason: coherence.reason,
+          });
+          const secondPassCalibrated = await calibrateWithRetries(2, 10);
+          if (!secondPassCalibrated) {
+            const diagnostics = reader.getCalibrationDiagnostics();
+            console.error('[Pokemon AI] Memory calibration failed (pass 2)', diagnostics);
+            setError('Memory calibration mismatch. Wrong RAM window selected. Reload ROM/save.');
+            recordE2ETimelineEvent('memory_calibration_failed', {
+              pass: 2,
+              reason: diagnostics?.failureReason ?? 'calibration returned false',
+            });
+            return;
+          }
+
+          coherence = await sampleStartupCoherence(reader, mode);
+          if (!coherence.ok) {
+            const diagnostics = reader.getCalibrationDiagnostics();
+            console.error('[Pokemon AI] Memory calibration mismatch after retry', {
+              reason: coherence.reason,
+              diagnostics,
+            });
+            setError('Memory calibration mismatch. Wrong RAM window selected. Reload ROM/save.');
+            setDebugInfo((prev) => ({
+              ...prev,
+              calibrated: false,
+              calibrationFailureReason: coherence.reason,
+            }));
+            recordE2ETimelineEvent('startup_state_incoherent', {
+              pass: 2,
+              reason: coherence.reason,
+            });
+            return;
+          }
+        }
+
         console.log('[Pokemon AI] Memory reader calibrated');
         console.log('[Pokemon AI] Memory offsets:', reader.getCalibrationInfo());
         setDebugInfo((prev) => ({ ...prev, calibrated: true }));
-        recordE2ETimelineEvent('memory_calibrated', reader.getCalibrationInfo());
-
-        // Sanity-check that calibration resolves to coherent live game state
-        // before booting AI systems.
-        let coherentStateFound = false;
-        for (let attempt = 0; attempt < 10; attempt++) {
-          try {
-            const startupState = readGameState(reader);
-            if (isStartupStateCoherent(startupState)) {
-              coherentStateFound = true;
-              break;
-            }
-          } catch {
-            // ignore and retry
-          }
-          await new Promise((r) => setTimeout(r, 200));
-        }
-
-        if (!coherentStateFound) {
-          console.warn(
-            '[Pokemon AI] Startup state incoherent at boot; continuing (likely title/menu state).',
-          );
-          recordE2ETimelineEvent('startup_state_incoherent');
-        } else {
-          recordE2ETimelineEvent('startup_state_coherent');
-        }
+        recordE2ETimelineEvent('memory_calibrated', {
+          ...reader.getCalibrationInfo(),
+          mode,
+        });
+        recordE2ETimelineEvent('startup_state_coherent');
 
         // ── LLM provider ───────────────────────────────────────────
         const currentKey = apiKey ?? getStoredApiKey();
@@ -713,6 +753,9 @@ function App() {
         llmStatus={llmStatus}
         lastPrompt={lastPrompt}
         lastResponse={lastResponse}
+        calibrationAttempts={calibrationAttempts}
+        calibrationDiagnostics={calibrationDiagnostics}
+        calibrationFailureReason={debugInfo.calibrationFailureReason}
         visible={debugVisible}
         onToggle={() => setDebugVisible((v) => !v)}
       />
@@ -740,6 +783,14 @@ function App() {
         {/* Calibration */}
         <span style={{ color: debugInfo.calibrated ? '#4ade80' : '#f87171' }}>
           [CAL: {debugInfo.calibrated ? '✓' : '✗'}]
+        </span>
+
+        <span style={{ color: '#94a3b8' }}>
+          [CScore: {debugInfo.calibrationScore ?? 0} | Try: {calibrationAttempts}]
+        </span>
+
+        <span style={{ color: debugInfo.calibrationFailureReason ? '#f87171' : '#64748b' }}>
+          [CReason: {(debugInfo.calibrationFailureReason ?? 'none').slice(0, 28)}]
         </span>
 
         {/* Frame count */}

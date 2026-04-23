@@ -26,6 +26,24 @@ npm run dev
 
 AI starts enabled by default. Toggle during play with `F1`.
 
+## Calibration Mismatch Troubleshooting
+
+Symptoms of a wrong RAM window selection:
+
+- Garbled trainer name in debug panel (for example `À Ó Ó`).
+- `Battle: YES` while you are visibly in overworld.
+- Party shown as empty or impossible values after you already have a starter.
+
+Current behavior is fail-fast: if startup coherence checks fail after retry, AI bootstrap is stopped and the app shows:
+
+- `Memory calibration mismatch. Wrong RAM window selected. Reload ROM/save.`
+
+Recovery steps:
+
+1. Reload ROM and pick the correct start mode (`Continue Save` vs `New Game`).
+2. Hard-refresh the page and reload ROM again.
+3. Verify you are using Pokemon Emerald US-compatible ROM/save pair.
+
 ## Save Behavior
 
 - Save identity is ROM base filename.
